@@ -2462,6 +2462,18 @@ ${details.ingredients.length ? `<h3>Key ingredients</h3>\n<p>${details.ingredien
 <p class="muted">Check the pack label for the full ingredient list and any warnings.</p>
 ${details.directions.length ? `<h3>${product.components ? "Care routine" : "How to use"}</h3><ol>${details.directions.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>` : ""}
 </section>` : ""}
+${product.slug === "papaya-face-wash-120ml" ? `
+<section class="product-details" aria-labelledby="papaya-questions-title">
+<h2 id="papaya-questions-title">Papaya Face Wash FAQs</h2>
+<h3>What size is the Zordan Papaya Face Wash pack?</h3>
+<p>Each pack contains ${escapeHtml(product.pack)}.</p>
+<h3>What is the price of Zordan Papaya Face Wash online?</h3>
+<p>Awin Enterprises lists it at ₹${product.price.toLocaleString("en-IN")} per pack (MRP ₹${product.mrp.toLocaleString("en-IN")}).</p>
+<h3>What are the key ingredients and how do I use it?</h3>
+<p>Papaya and aloe vera are the key ingredients. See the <a href="#product-details">application directions</a> and check the pack label for the full ingredient list and warnings.</p>
+${inStock ? `<h3>How do I order it, and what does delivery cost?</h3>
+<p>Go to <a href="#checkout">checkout</a> to enter your delivery details and pay by UPI. Delivery across India costs ₹50 for orders below ₹1,000 and is free for orders of ₹1,000 or more.</p>` : ""}
+</section>` : ""}
 ${inStock ? `
 <section class="checkout" id="checkout" aria-labelledby="checkout-title">
 <h2 id="checkout-title">Checkout</h2>
