@@ -2375,6 +2375,11 @@ export async function onRequest({ params }) {
     : `/images/product-thumbnails/${item.id}.webp`;
   const url = `${SITE}/products/${product.slug}`;
   const inStock = product.inStock ?? true;
+  const papayaOffer = product.slug === "papaya-face-wash-120ml";
+  const shippingNote = papayaOffer
+    ? "Free delivery across India on one Papaya Face Wash 120 ml pack ordered on its own and paid by UPI. Standard shipping is ₹50 below ₹1,000 and free from ₹1,000."
+    : "Delivery across India costs a flat ₹50 on orders below ₹1,000 and is free on orders of ₹1,000 or more.";
+  const initialShipping = papayaOffer || product.price >= 1000 ? 0 : 50;
   const stockLabel = inStock ? "In stock" : "Out of stock";
   const brand = product.brand ?? (
     product.slug === "tulsi-power" ? "Altos Ayurveda" :
@@ -2413,7 +2418,7 @@ export async function onRequest({ params }) {
       priceCurrency: "INR",
       price: String(product.price),
       availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      shippingDetails: { "@type": "OfferShippingDetails", hasShippingService: { "@id": `${SITE}/#india-shipping` } },
+      ...(!papayaOffer ? { shippingDetails: { "@type": "OfferShippingDetails", hasShippingService: { "@id": `${SITE}/#india-shipping` } } } : {}),
       hasMerchantReturnPolicy: returnPolicy,
       seller: { "@type": "Organization", name: "Awin Enterprises", url: SITE }
     }
@@ -2454,6 +2459,7 @@ gtag('event', 'view_item', {currency:'INR',value:${product.price},items:[{item_i
 .checkout{margin-top:24px;background:white;border:1px solid #e2e9e1;border-radius:20px;padding:clamp(16px,4vw,26px)}.checkout form{display:grid;gap:12px;max-width:420px;min-width:0}.card>div,.checkout,.checkout form>*{min-width:0}.checkout label{display:grid;gap:4px;font-weight:700}.checkout input,.checkout textarea{width:100%;padding:10px;border:1px solid #aabbb0;border-radius:8px;font:inherit}.checkout button{font:inherit;font-weight:800;cursor:pointer;border:0;justify-self:start}.checkout h2{margin-top:0}.checkout output{font-weight:800}.details{margin:24px 0}.details summary{cursor:pointer;font-weight:700}.product-meta{display:flex;gap:12px;flex-wrap:wrap}.stock{color:#166534}
 .upi-payment{margin:4px 0;padding:14px;border:1px solid #e2e9e1;border-radius:12px;background:#f7faf6}.upi-payment img{display:block;width:184px;height:184px;margin:8px 0;background:#fff}.upi-payment code{user-select:all;font-size:1rem}.upi-payment .btn{margin-bottom:8px}.upi-payment code{overflow-wrap:anywhere}.upi-help{font-size:13px;color:#425449}.btn{max-width:100%;text-align:center;white-space:normal}@media(max-width:700px){.wrap{padding:12px}.card{margin-top:14px}.top{font-size:13px}.brand{font-size:17px}.back{float:none;display:block;margin-top:6px}.photo{min-height:0;aspect-ratio:1/1;padding:8px}.photo img{width:100%;height:100%;max-height:none;min-height:0}.checkout{margin-top:14px}.checkout button,.checkout .btn{width:100%;justify-self:stretch}.upi-payment img{max-width:100%;height:auto}}
 .product-details{margin-top:24px;background:#fff;border:1px solid #e2e9e1;border-radius:20px;padding:clamp(16px,4vw,26px)}.product-details h2{margin-top:0}.product-details h3{margin-bottom:4px}.product-details p,.product-details ol{margin-top:4px}.product-details a{color:#14532d}
+.checkout label[hidden]{display:none}
 #add-product-to-cart[hidden]{display:none}
 #browser-checkout-link[hidden]{display:none}
 </style>
@@ -2470,6 +2476,7 @@ gtag('event', 'view_item', {currency:'INR',value:${product.price},items:[{item_i
 <p class="muted">Pack size: ${escapeHtml(product.pack)}</p>
 <div class="price">₹${product.price.toLocaleString("en-IN")} <span class="mrp">MRP ₹${product.mrp.toLocaleString("en-IN")}</span></div>
 ${product.components ? `<p>Individual selling total <s>₹${product.regularTotal}</s> · Extra 5% OFF · Save extra ₹${product.savings}</p><p><a href="#kit-contents">See everything included in this kit</a></p><p class="note">${escapeHtml(product.note)}</p><p><a href="${whatsapp}">Product selection aur istemaal ki jaankari ke liye WhatsApp karein</a></p>` : ""}
+${papayaOffer && inStock ? '<p><strong>Free prepaid delivery on one pack</strong></p>' : ""}
 <p class="product-meta"><strong class="stock">${stockLabel}</strong>${brand ? `<span>Brand: ${escapeHtml(brand)}</span>` : ""}</p>
 ${inStock ? '<a class="btn" href="#checkout">Buy Now</a><button class="btn alt" id="add-product-to-cart" type="button" hidden>Add to Cart</button><a class="btn alt" href="/?cart=open">View Cart</a><p id="add-cart-status" role="status"></p>' : ""}
 <a class="btn alt" href="${whatsapp}" rel="noopener noreferrer">Ask on WhatsApp</a>
@@ -2493,7 +2500,7 @@ ${product.slug === "papaya-face-wash-120ml" ? `
 <h3>What are the key ingredients and how do I use it?</h3>
 <p>Papaya and aloe vera are the key ingredients. See the <a href="#product-details">application directions</a> and check the pack label for the full ingredient list and warnings.</p>
 ${inStock ? `<h3>How do I order it, and what does delivery cost?</h3>
-<p>Go to <a href="#checkout">checkout</a> to enter your delivery details and pay by UPI. Delivery across India costs ₹50 for orders below ₹1,000 and is free for orders of ₹1,000 or more.</p>` : ""}
+<p>Go to <a href="#checkout">checkout</a> to enter your delivery details and choose UPI or cash on delivery. ${shippingNote}</p>` : ""}
 </section>` : ""}
 ${product.slug !== "papaya-face-wash-120ml" ? `
 <section class="product-details" id="buying-questions" aria-labelledby="buying-questions-title">
@@ -2515,15 +2522,16 @@ ${inStock ? `
 <section class="checkout" id="checkout" aria-labelledby="checkout-title">
 <h2 id="checkout-title">Checkout</h2>
 <p>${escapeHtml(product.name)} · ${escapeHtml(product.pack)} · ₹${product.price.toLocaleString("en-IN")} each</p>
-<form id="order-form" data-product-id="${product.id}" data-product="${escapeHtml(product.name + (product.components ? " — " + product.components.map(p=>p.name+" ("+p.pack+")").join(" + ") : ""))}" data-pack="${escapeHtml(product.pack)}" data-price="${product.price}" data-whatsapp="${PHONE}" data-upi="${UPI_ID}" data-payee="${PAYEE}">
+<form id="order-form" data-papaya-offer="${papayaOffer}" data-product-id="${product.id}" data-product="${escapeHtml(product.name + (product.components ? " — " + product.components.map(p=>p.name+" ("+p.pack+")").join(" + ") : ""))}" data-pack="${escapeHtml(product.pack)}" data-price="${product.price}" data-whatsapp="${PHONE}" data-upi="${UPI_ID}" data-payee="${PAYEE}">
 <label>Quantity <input name="quantity" type="number" min="1" max="99" value="1" required></label>
 <label>Your Name <input name="customerName" type="text" autocomplete="name" maxlength="100" required></label>
 <label>Your Address <textarea name="address" rows="3" autocomplete="street-address" maxlength="400" required></textarea></label>
 <label>Your Area Pincode <input name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter a six-digit Indian pincode" required></label>
+${papayaOffer ? '<label>Payment method <select name="paymentMethod"><option value="prepaid">Prepaid UPI</option><option value="cod">Cash on delivery</option></select></label>' : ""}
 <p>Product subtotal <output id="order-subtotal" aria-live="polite">₹${product.price.toLocaleString("en-IN")}</output></p>
-<p>Delivery <output id="order-shipping" aria-live="polite">${product.price >= 1000 ? "Free" : "₹50"}</output></p>
-<p>Total <output id="order-total" aria-live="polite">₹${(product.price + (product.price >= 1000 ? 0 : 50)).toLocaleString("en-IN")}</output></p>
-<p class="muted">Delivery across India costs a flat ₹50 on orders below ₹1,000 and is free on orders of ₹1,000 or more.</p>
+<p>Delivery <output id="order-shipping" aria-live="polite">${initialShipping ? "₹50" : "Free"}</output></p>
+<p>Total <output id="order-total" aria-live="polite">₹${(product.price + initialShipping).toLocaleString("en-IN")}</output></p>
+<p class="muted">${shippingNote}</p>
 <div class="upi-payment" id="upi-payment" hidden>
 <h3>Pay via UPI</h3>
 <p>UPI ID: <code>${UPI_ID}</code></p>
@@ -2540,7 +2548,7 @@ ${inStock ? `
 ` : ""}
 <details class="details">
 <summary>Shipping in India</summary>
-<p>Orders dispatch within 1–2 working days after payment confirmation. Delivery typically takes 3–7 working days, depending on the pincode. Delivery across India costs a flat ₹50 on orders below ₹1,000 and is free on orders of ₹1,000 or more.</p>
+<p>Orders dispatch within 1–2 working days after payment confirmation. Delivery typically takes 3–7 working days, depending on the pincode. ${shippingNote}</p>
 </details>
 <section class="details" id="returns" aria-labelledby="returns-title">
 <h2 id="returns-title">Returns &amp; refunds</h2>
@@ -2579,7 +2587,10 @@ ${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
   const shipping = document.getElementById("order-shipping");
   const total = document.getElementById("order-total");
   const productSubtotal = () => Number(form.dataset.price) * quantity.valueAsNumber;
-  const deliveryCharge = (amount) => amount >= 1000 ? 0 : 50;
+  const paymentMethod = form.elements.paymentMethod;
+  const isCod = () => paymentMethod?.value === "cod";
+  const deliveryCharge = (amount, qty) =>
+    amount >= 1000 || (form.dataset.papayaOffer === "true" && qty === 1 && !isCod()) ? 0 : 50;
 
   const payment = document.getElementById("upi-payment");
   const qr = document.getElementById("upi-qr");
@@ -2598,12 +2609,14 @@ ${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
 
   function updateCheckout() {
     const amount = productSubtotal();
-    const charge = deliveryCharge(amount);
+    const charge = deliveryCharge(amount, quantity.valueAsNumber);
     subtotal.value = quantity.validity.valid ? formatPrice.format(amount) : "—";
     shipping.value = quantity.validity.valid ? (charge ? formatPrice.format(charge) : "Free") : "—";
     total.value = quantity.validity.valid ? formatPrice.format(amount + charge) : "—";
-    payment.hidden = !quantity.validity.valid;
-    confirmPayment.disabled = payment.hidden;
+    payment.hidden = !quantity.validity.valid || isCod();
+    form.elements.reference.closest("label").hidden = isCod();
+    confirmPayment.disabled = !quantity.validity.valid;
+    confirmPayment.textContent = isCod() ? "Request COD on WhatsApp" : "Confirm payment on WhatsApp";
     browserLink.hidden = payment.hidden || !isAndroid || browserCheckout;
     if (payment.hidden) return;
 
@@ -2630,9 +2643,10 @@ ${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
 
   document.querySelector('a[href="#checkout"]')?.addEventListener("click", () => {
     const qty = Number(quantity.value) || 1;
-    trackGa('begin_checkout', {currency:'INR',value:gaItem.price*qty+deliveryCharge(gaItem.price*qty),items:[{...gaItem,quantity:qty}]});
+    trackGa('begin_checkout', {currency:'INR',value:gaItem.price*qty+deliveryCharge(gaItem.price*qty, qty),items:[{...gaItem,quantity:qty}]});
   });
   quantity.addEventListener("input", updateCheckout);
+  paymentMethod?.addEventListener("change", updateCheckout);
   updateCheckout();
 
   form.addEventListener("submit", (event) => {
@@ -2642,16 +2656,16 @@ ${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
     }
     if (!form.reportValidity()) return;
     const amount = productSubtotal();
-    const charge = deliveryCharge(amount);
+    const charge = deliveryCharge(amount, quantity.valueAsNumber);
     const message = [
-      "Hello Awin Enterprises, please verify my UPI payment and confirm my order.",
+      isCod() ? "Hello Awin Enterprises, please confirm my cash on delivery order." : "Hello Awin Enterprises, please verify my UPI payment and confirm my order.",
       "Product: " + form.dataset.product + " (" + form.dataset.pack + ")",
       "Quantity: " + quantity.value,
       "Product subtotal: " + formatPrice.format(amount),
       "Delivery: " + (charge ? formatPrice.format(charge) : "Free"),
       "Total: " + formatPrice.format(amount + charge),
       "Delivery pincode: " + form.elements.pincode.value,
-      "UPI transaction reference: " + (form.elements.reference.value.trim() || "I will share the receipt."),
+      ...(isCod() ? ["Payment method: Cash on delivery"] : ["UPI transaction reference: " + (form.elements.reference.value.trim() || "I will share the receipt.")]),
       "Customer name: " + form.elements.customerName.value.trim(),
       "Delivery address: " + form.elements.address.value.trim()
     ].join("\\n");
