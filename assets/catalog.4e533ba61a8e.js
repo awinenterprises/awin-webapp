@@ -574,6 +574,10 @@
 
 
     function buySingleProductNow(item) {
+      if (item.slug === "papaya-face-wash-120ml") {
+        window.location.assign("/products/papaya-face-wash-120ml#checkout");
+        return;
+      }
       activeCheckoutPayload = { type: "single", item, subtotal: item.price, itemsText: `${item.name} (${item.pack}) x 1${item.components ? "\n" + kitOrderContents(item) : ""}` };
       trackAwinEvent('begin_checkout',{currency:'INR',value:item.price,items:[awinGaItem(item)]});
       setupCheckoutView(item.price);
@@ -633,8 +637,9 @@
 
       if(countEl) countEl.innerText = totalItems;
       if(subtotalEl) subtotalEl.innerText = `₹${subtotal}`;
-      document.getElementById("cartShipping").innerText = subtotal >= 1000 ? "Free" : subtotal > 0 ? "Calculated at checkout" : "₹0";
-      document.getElementById("cartTotal").innerText = subtotal > 0 && subtotal < 1000 ? "Calculated at checkout" : `₹${subtotal}`;
+      const papayaOffer = isPapayaOfferCart();
+      document.getElementById("cartShipping").innerText = papayaOffer ? "Free prepaid · ₹50 COD" : subtotal >= 1000 ? "Free" : subtotal > 0 ? "Calculated at checkout" : "₹0";
+      document.getElementById("cartTotal").innerText = papayaOffer ? `₹${subtotal} prepaid · ₹${subtotal + 50} COD` : subtotal > 0 && subtotal < 1000 ? "Calculated at checkout" : `₹${subtotal}`;
       if(checkoutBtn) checkoutBtn.disabled = totalItems === 0;
 
       if (floatingBar) {
@@ -657,7 +662,16 @@
       if(modal) modal.classList.toggle("hidden");
     }
 
+    function isPapayaOfferCart() {
+      const entries = Object.entries(cart).filter(([id]) => purchasableItems.some(item => item.id === Number(id)));
+      return entries.length === 1 && Number(entries[0][0]) === 205 && entries[0][1] === 1;
+    }
+
     function openCheckoutModal() {
+      if (isPapayaOfferCart()) {
+        window.location.assign("/products/papaya-face-wash-120ml#checkout");
+        return;
+      }
       let subtotal = 0;
       let orderItems = [];
       for (const [idStr, qty] of Object.entries(cart)) {
