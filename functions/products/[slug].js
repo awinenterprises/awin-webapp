@@ -2329,6 +2329,26 @@ function escapeHtml(value) {
   }[char]));
 }
 
+const buyingQuestions = {
+  "sunscreen-spf-50": "What SPF is this sunscreen?",
+  "anti-dandruff-shampoo": "Is this a rinse-off shampoo?",
+  "prevent-hair-fall-shampoo": "Does this shampoo contain neem and bhringraj?",
+  "under-eye-cream": "Where is this cream meant to be applied?",
+  "anti-wrinkle-cream": "Does this facial cream contain almond oil?",
+  "choco-kidz-powder": "What flavour is Choco Kidz Powder?",
+  "cold-cream-almond-and-cocoa-butter": "Which Cold Cream variant is this?",
+  "hydra-boost-gel": "Is Hydra Boost a gel or a cream?",
+  "tulsi-power": "How much Tulsi Power is in the pack in total?",
+  "aroplex-plus-plus": "How many capsules are in the Aroplex Plus+ combo?",
+  "vitamin-c-serum": "Does this face serum contain niacinamide?",
+  "advance-hair-serum": "Is Advance Hair Serum for the scalp?",
+  "hair-conditioner": "Is this conditioner rinse-off?",
+  "paindon-oil": "Is Paindon Oil a massage oil?",
+  "sanjeevani-granules": "How many sachets are in the Sanjeevani Granules pack?",
+  "heal-cough-syrup-sugar-free": "Is this the sugar-free version of Heal syrup?",
+  "ft-15-fruit-extract": "How many fruits are in the FT-15 blend?"
+};
+
 export async function onRequest({ params }) {
   if (params.slug === "papaya-face-wash-60ml" || params.slug === "face-wash-papaya") {
     return new Response(null, { status: 301, headers: { Location: "/products/papaya-face-wash-120ml" } });
@@ -2345,6 +2365,7 @@ export async function onRequest({ params }) {
   }
 
   const details = product.components ? {summary: product.summary, ingredients: [], directions: product.routine} : (Object.hasOwn(productDetails, product.slug) ? productDetails[product.slug] : undefined);
+  const buyingQuestion = Object.hasOwn(buyingQuestions, product.slug) ? buyingQuestions[product.slug] : undefined;
   const image = Object.hasOwn(manufacturerImages, product.slug) ? manufacturerImages[product.slug] : product.image;
   const displayImage = product.slug === "glass-cleaner"
     ? "/images/altos/glass-cleaner-optimized.webp"
@@ -2473,6 +2494,16 @@ ${product.slug === "papaya-face-wash-120ml" ? `
 <p>Papaya and aloe vera are the key ingredients. See the <a href="#product-details">application directions</a> and check the pack label for the full ingredient list and warnings.</p>
 ${inStock ? `<h3>How do I order it, and what does delivery cost?</h3>
 <p>Go to <a href="#checkout">checkout</a> to enter your delivery details and pay by UPI. Delivery across India costs ₹50 for orders below ₹1,000 and is free for orders of ₹1,000 or more.</p>` : ""}
+</section>` : ""}
+${buyingQuestion ? `
+<section class="product-details" aria-labelledby="buying-questions-title">
+<h2 id="buying-questions-title">${escapeHtml(product.name)} FAQs</h2>
+<h3>${escapeHtml(buyingQuestion)}</h3>
+<p>${escapeHtml(details?.summary ?? "This is the Almond & Cocoa Butter Cold Cream variant.")}${details ? ' <a href="#product-details">See product details</a>.' : ""}</p>
+<h3>What pack size and price does Awin Enterprises list?</h3>
+<p>Listed pack size: ${escapeHtml(product.pack)}. Price: ₹${product.price.toLocaleString("en-IN")} (MRP ₹${product.mrp.toLocaleString("en-IN")}).</p>
+${inStock ? `<h3>How do I order online?</h3>
+<p>Go to <a href="#checkout">checkout</a> to enter your delivery details, see the delivery charge and pay by UPI.</p>` : ""}
 </section>` : ""}
 ${inStock ? `
 <section class="checkout" id="checkout" aria-labelledby="checkout-title">
