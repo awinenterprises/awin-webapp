@@ -2469,7 +2469,7 @@ gtag('event', 'view_item', {currency:'INR',value:${product.price},items:[{item_i
 <h1>${escapeHtml(product.name)}</h1>
 <p class="muted">Pack size: ${escapeHtml(product.pack)}</p>
 <div class="price">₹${product.price.toLocaleString("en-IN")} <span class="mrp">MRP ₹${product.mrp.toLocaleString("en-IN")}</span></div>
-${product.components ? `<p>Individual selling total <s>₹${product.regularTotal}</s> · Extra 5% OFF · Save extra ₹${product.savings}</p><ul>${product.components.map(p=>`<li>${escapeHtml(p.id===112 ? "Hair Vitalizer Aroma" : p.id===97 ? "Papaya Light Anti-Blemishing Cream" : p.name)} · ${escapeHtml(p.pack)} · 1 pack</li>`).join("")}</ul><p class="note">${escapeHtml(product.note)}</p><p><a href="${whatsapp}">Product selection aur istemaal ki jaankari ke liye WhatsApp karein</a></p>` : ""}
+${product.components ? `<p>Individual selling total <s>₹${product.regularTotal}</s> · Extra 5% OFF · Save extra ₹${product.savings}</p><p><a href="#kit-contents">See everything included in this kit</a></p><p class="note">${escapeHtml(product.note)}</p><p><a href="${whatsapp}">Product selection aur istemaal ki jaankari ke liye WhatsApp karein</a></p>` : ""}
 <p class="product-meta"><strong class="stock">${stockLabel}</strong>${brand ? `<span>Brand: ${escapeHtml(brand)}</span>` : ""}</p>
 ${inStock ? '<a class="btn" href="#checkout">Buy Now</a><button class="btn alt" id="add-product-to-cart" type="button" hidden>Add to Cart</button><a class="btn alt" href="/?cart=open">View Cart</a><p id="add-cart-status" role="status"></p>' : ""}
 <a class="btn alt" href="${whatsapp}" rel="noopener noreferrer">Ask on WhatsApp</a>
@@ -2495,15 +2495,21 @@ ${product.slug === "papaya-face-wash-120ml" ? `
 ${inStock ? `<h3>How do I order it, and what does delivery cost?</h3>
 <p>Go to <a href="#checkout">checkout</a> to enter your delivery details and pay by UPI. Delivery across India costs ₹50 for orders below ₹1,000 and is free for orders of ₹1,000 or more.</p>` : ""}
 </section>` : ""}
-${buyingQuestion ? `
-<section class="product-details" aria-labelledby="buying-questions-title">
+${product.slug !== "papaya-face-wash-120ml" ? `
+<section class="product-details" id="buying-questions" aria-labelledby="buying-questions-title">
 <h2 id="buying-questions-title">${escapeHtml(product.name)} FAQs</h2>
-<h3>${escapeHtml(buyingQuestion)}</h3>
-<p>${escapeHtml(details?.summary ?? "This is the Almond & Cocoa Butter Cold Cream variant.")}${details ? ' <a href="#product-details">See product details</a>.' : ""}</p>
-<h3>What pack size and price does Awin Enterprises list?</h3>
+${product.components ? `<h3 id="kit-contents">What comes in this kit?</h3>
+<ul>${product.components.map(p=>`<li>${escapeHtml(p.id===112 ? "Hair Vitalizer Aroma" : p.id===97 ? "Papaya Light Anti-Blemishing Cream" : p.name)} · ${escapeHtml(p.pack)} · 1 pack</li>`).join("")}</ul>` : ""}
+${buyingQuestion ? `<h3>${escapeHtml(buyingQuestion)}</h3>
+<p>${escapeHtml(details?.summary ?? "This is the Almond & Cocoa Butter Cold Cream variant.")}${details ? ' <a href="#product-details">See product details</a>.' : ""}</p>` : ""}
+${!buyingQuestion && details?.ingredients.length ? `<h3>What ingredients are listed?</h3>
+<p>Key ingredients include ${details.ingredients.map(escapeHtml).join(", ")}. Check the pack label for the full ingredient list and warnings.</p>` : ""}
+${!buyingQuestion && !product.components && details?.directions.length ? `<h3>Where can I find the directions?</h3>
+<p>See <a href="#product-details">product details</a> for directions and follow the instructions on the pack.</p>` : ""}
+<h3>${product.components ? "What does the complete kit cost?" : "What pack size and price does Awin Enterprises list?"}</h3>
 <p>Listed pack size: ${escapeHtml(product.pack)}. Price: ₹${product.price.toLocaleString("en-IN")} (MRP ₹${product.mrp.toLocaleString("en-IN")}).</p>
-${inStock ? `<h3>How do I order online?</h3>
-<p>Go to <a href="#checkout">checkout</a> to enter your delivery details, see the delivery charge and pay by UPI.</p>` : ""}
+<h3>How do I order online?</h3>
+${inStock ? '<p>Go to <a href="#checkout">checkout</a> to enter your delivery details, see the delivery charge and pay by UPI.</p>' : `<p>This item is currently out of stock. <a href="${whatsapp}">Ask on WhatsApp</a> about availability.</p>`}
 </section>` : ""}
 ${inStock ? `
 <section class="checkout" id="checkout" aria-labelledby="checkout-title">
