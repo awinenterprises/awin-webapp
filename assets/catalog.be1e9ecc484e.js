@@ -428,8 +428,10 @@
       205, 102, 117, 115, 99, 98, 53, 161, 163,
       1, 3, 88, 182, 118, 51, 190, 67, 76
     ];
-    const featuredProducts = featuredProductIds.map(id => products.find(p => p.id === id)).filter(Boolean);
-    const homepageProducts = [...featuredProducts, ...products.filter(p => !featuredProductIds.includes(p.id))];
+    // Keep the legacy Gold Face Wash ID available for existing carts.
+    const catalogProducts = products.filter(p => p.slug !== "face-wash-gold");
+    const featuredProducts = featuredProductIds.map(id => catalogProducts.find(p => p.id === id)).filter(Boolean);
+    const homepageProducts = [...featuredProducts, ...catalogProducts.filter(p => !featuredProductIds.includes(p.id))];
 
     function renderProducts() {
       renderCareKits();
@@ -440,7 +442,7 @@
 
       const query = normalizeSearch(searchInput ? searchInput.value : "");
       document.getElementById("shopByConcern").hidden = Boolean(query);
-      const catalogue = !query && selectedCategory === "All" ? homepageProducts : products;
+      const catalogue = !query && selectedCategory === "All" ? homepageProducts : catalogProducts;
       const filtered = catalogue.filter(p => selectedCategory === "All" || p.cat === selectedCategory);
       let visibleProducts = filtered;
       if (query) {
