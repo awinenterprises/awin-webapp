@@ -107,6 +107,19 @@
     }
     .catalogue-search { position: sticky; top: var(--offer-banner-height, 64px); z-index: 40; width: 100%; flex-shrink: 0; box-shadow: 0 3px 8px rgb(15 23 42 / 0.08); }
     #offerBanner { flex-shrink: 0; }
+    #google-reviews .es-bullets-control-item {
+      box-sizing: border-box;
+      flex-shrink: 0;
+      width: 24px !important;
+      height: 24px !important;
+      min-width: 24px;
+      min-height: 24px;
+      padding: 8px;
+      background-clip: content-box;
+    }
+    #google-reviews .es-bullets-control-item:focus-visible {
+      outline: 2px solid #6d28d9;
+    }
     @media (max-width: 639px) {
       #offerBanner { position: static; }
       .catalogue-search { top: 0; }
@@ -192,14 +205,14 @@
         <p class="text-sm text-slate-600 mt-2">Aap kis tarah ka product dhoondh rahe hain? Hum aapko relevant options dikhayenge.</p>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <button type="button" onclick="showConcern('supplements')" class="rounded-xl bg-white border border-slate-200 hover:border-purple-400 p-3 text-left shadow-sm"><span class="text-xl">💊</span><span class="block font-bold text-sm mt-1">Supplements</span><span class="text-xs text-slate-500">Health & nutrition</span></button>
+        <button type="button" onclick="showConcern('supplements')" class="rounded-xl bg-white border border-slate-200 hover:border-purple-400 p-3 text-left shadow-sm"><span class="font-bold text-sm">Supplements:</span> <span class="text-xs text-slate-600">Health &amp; nutrition</span></button>
         <button type="button" onclick="showConcern('hair')" class="rounded-xl bg-white border border-slate-200 hover:border-purple-400 p-3 text-left shadow-sm"><span class="text-xl">💇</span><span class="block font-bold text-sm mt-1">Hair Care</span><span class="text-xs text-slate-500">Shampoo & hair care</span></button>
         <button type="button" onclick="showConcern('face')" class="rounded-xl bg-white border border-slate-200 hover:border-purple-400 p-3 text-left shadow-sm"><span class="text-xl">✨</span><span class="block font-bold text-sm mt-1">Face & Skin</span><span class="text-xs text-slate-500">Face wash & skincare</span></button>
         <button type="button" onclick="showConcern('daily')" class="rounded-xl bg-white border border-slate-200 hover:border-purple-400 p-3 text-left shadow-sm"><span class="text-xl">🛍️</span><span class="block font-bold text-sm mt-1">Daily Routine</span><span class="text-xs text-slate-500">Personal care & home essentials</span></button>
       </div>
       <div id="concernFeedback" class="hidden mt-4 text-sm text-slate-700 bg-white border border-purple-100 rounded-xl p-3" role="status"></div>
       <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
-        <a href="https://wa.me/917828757646?text=Namaste%20Awin%20Enterprises%2C%20mujhe%20apni%20hair%20ya%20skin%20care%20needs%20ke%20liye%20product%20guidance%20chahiye." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 text-white px-4 py-2.5 font-bold text-sm hover:bg-emerald-700"><i class="fa-brands fa-whatsapp"></i> Personal Guidance on WhatsApp</a>
+        <a href="https://wa.me/917828757646?text=Namaste%20Awin%20Enterprises%2C%20mujhe%20apni%20hair%20ya%20skin%20care%20needs%20ke%20liye%20product%20guidance%20chahiye." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 min-h-9 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-sm font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"><i class="fa-brands fa-whatsapp"></i> Personal Guidance on WhatsApp</a>
       </div>
       <p class="text-[11px] text-slate-500 mt-3 text-center">Suggestions are for shopping guidance, not medical diagnosis or a guaranteed treatment. Check labels and consult a professional for persistent concerns.</p>
     </section>
@@ -293,7 +306,7 @@
         <span id="modalCat" class="text-[11px] text-purple-600 font-semibold uppercase tracking-wider"></span>
         <h3 id="modalName" class="font-black text-slate-900 text-base leading-tight"></h3>
         <p id="modalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
-        <a id="modalProductLink" class="inline-block py-1 text-sm font-semibold text-purple-700 underline">View product page</a>
+        <a id="modalProductLink" class="inline-block py-1 text-sm font-semibold text-purple-700 underline">Product details</a>
       </div>
       <button id="modalShareBtn" class="w-full py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl border border-purple-200 transition flex items-center justify-center gap-1.5 shadow-xs">
         <i class="fa-solid fa-share-nodes"></i> Copy Direct Product Link 🔗
@@ -409,7 +422,7 @@
   </div>
 
   <script defer src="/assets/upi-qr.v1.js"></script>
-  <script defer src="/assets/catalog.4e533ba61a8e.js?v=papaya-prepaid"></script>
+  <script defer src="/assets/catalog.85f5a6998ba3.js"></script>
 <dialog id="imageZoom" aria-label="Enlarged product image">
   <button type="button" data-close-image-zoom autofocus>Close image zoom</button>
   <img alt="">
