@@ -489,7 +489,6 @@
                 <h3 id="product-title-${p.id}" class="font-bold text-xs leading-snug line-clamp-1">${p.name}</h3>
               </a>
               <p class="text-slate-600 text-[11px] mt-0.5 line-clamp-1">${p.desc}</p>
-              <button type="button" onclick="openProductDetail(${p.id})" aria-label="Quick view: ${p.name}" class="inline-block min-h-6 text-[11px] font-medium text-purple-700 hover:text-purple-900 underline underline-offset-2">Quick view</button>
             </div>
             <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
               <div>
@@ -512,70 +511,6 @@
     function trackAwinEvent(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); }
     function awinGaItem(p, qty = 1) { return {item_id:String(p.id),item_name:p.name,price:Number(p.price),quantity:qty}; }
     function awinCartGaItems() { return Object.entries(cart).flatMap(([id,qty]) => { const p=purchasableItems.find(x=>x.id===Number(id));return p?[awinGaItem(p,qty)]:[]; }); }
-    function openProductDetail(productId) {
-      const p = products.find(item => item.id === productId);
-      if (!p) return;
-      const badge = getUrgencyBadge(p.id);
-      trackAwinEvent('view_item',{currency:'INR',value:p.price,items:[awinGaItem(p)]});
-
-      const modalImage = document.getElementById("modalImg");
-      modalImage.onerror = () => modalImage.removeAttribute("src");
-      modalImage.alt = p.name;
-      modalImage.src = productThumbnail(p);
-      modalImage.dataset.fullImage = p.img;
-      document.getElementById("modalProductLink").href = `/products/${p.slug}`;
-      const additionalImage = document.getElementById("modalAdditionalImage");
-      additionalImage.parentElement.hidden = !p.additionalImage;
-      if (p.additionalImage) {
-        additionalImage.src = "/images/product-thumbnails/92-gold.webp";
-        additionalImage.dataset.fullImage = p.additionalImage;
-      } else {
-        additionalImage.removeAttribute("src");
-        delete additionalImage.dataset.fullImage;
-      }
-      document.getElementById("modalImg").style.transform = `scale(${p.imageScale || 1})`;
-      document.getElementById("modalPack").innerText = p.pack;
-      document.getElementById("modalBadge").innerText = badge.text;
-      document.getElementById("modalCat").innerText = p.cat;
-      document.getElementById("modalName").innerText = p.name;
-      document.getElementById("modalDesc").innerText = p.desc;
-      document.getElementById("modalStrikedMrp").innerText = `₹${p.mrp}`;
-      document.getElementById("modalPrice").innerText = `₹${p.price}`;
-
-      document.getElementById("pincodeInput").value = "";
-      const pRes = document.getElementById("pincodeResult");
-      if(pRes) { pRes.classList.add("hidden"); pRes.innerText = ""; }
-
-      document.getElementById("modalShareBtn").onclick = () => {
-        const productUrl = `${window.location.origin}${window.location.pathname}#product-${p.id}`;
-        navigator.clipboard.writeText(productUrl).then(() => {
-          showToast(`Direct link copied for ${p.name}! 🔗`);
-        });
-      };
-
-      document.getElementById("modalAddBtn").onclick = () => { addToCart(p.id); closeDetailModal(); };
-      document.getElementById("modalBuyBtn").onclick = () => { closeDetailModal(); buySingleProductNow(p); };
-      document.getElementById("productDetailModal").classList.remove("hidden");
-    }
-
-    function closeDetailModal() {
-      document.getElementById("productDetailModal").classList.add("hidden");
-    }
-
-    function checkPincode() {
-      const pin = document.getElementById("pincodeInput").value.trim();
-      const res = document.getElementById("pincodeResult");
-      if(!res) return;
-      if (!pin || pin.length !== 6 || isNaN(pin)) {
-        res.innerHTML = `<span class="text-rose-600 font-bold"><i class="fa-solid fa-circle-exclamation"></i> Kripya sahi 6-digit Pincode dalein.</span>`;
-        res.classList.remove("hidden");
-        return;
-      }
-      res.innerHTML = `<span class="text-slate-700 font-medium"><i class="fa-solid fa-circle-info text-purple-600"></i> PIN ${pin} noted. Delivery availability and time need confirmation before payment. <a class="text-purple-700 underline font-bold" target="_blank" rel="noopener noreferrer" href="https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Namaste, please confirm delivery availability and time for PIN "+pin)}">Confirm on WhatsApp</a>.</span>`;
-      res.classList.remove("hidden");
-    }
-
-
 
     function buySingleProductNow(item) {
       if (item.slug === "papaya-face-wash-120ml") {
