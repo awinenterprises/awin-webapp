@@ -1,5 +1,5 @@
 import { products } from "../_shared/products.js";
-import { buildCareKits, kitDefinitions } from "../_shared/kits.js";
+const retiredCareKitSlugs = new Set(["anti-dandruff-care-kit","hair-fall-care-kit","anti-ageing-care-kit","blemish-care-kit","kids-immunity-pack","daily-essential-kit","kitchen-essentials-kit","home-cleaning-essentials-kit"]);
 
 const SITE = "https://awinenterprises.in";
 const PHONE = "917828757646";
@@ -2349,7 +2349,10 @@ const buyingQuestions = {
   "ft-15-fruit-extract": "How many fruits are in the FT-15 blend?"
 };
 
-export async function onRequest({ params }) {
+export async function onRequest({ params, request }) {
+  if (retiredCareKitSlugs.has(params.slug)) {
+    return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}#productGrid` } });
+  }
   if (params.slug === "face-wash-gold") {
     return new Response(null, { status: 301, headers: { Location: "/products/gold-face-wash" } });
   }
@@ -2359,7 +2362,7 @@ export async function onRequest({ params }) {
   if (params.slug === "deodorant-blue-hill-or-black-hill") {
     return new Response(null, { status: 301, headers: { Location: "/products/zordan-black-hill-body-deodorant" } });
   }
-  const product = [...products, ...buildCareKits(products, kitDefinitions)].find((item) => item.slug === params.slug);
+  const product = products.find((item) => item.slug === params.slug);
   if (!product) {
     return new Response("Product not found", {
       status: 404,
@@ -2367,7 +2370,7 @@ export async function onRequest({ params }) {
     });
   }
 
-  const details = product.components ? {summary: product.summary, ingredients: [], directions: product.routine} : (Object.hasOwn(productDetails, product.slug) ? productDetails[product.slug] : undefined);
+  const details = Object.hasOwn(productDetails, product.slug) ? productDetails[product.slug] : undefined;
   const buyingQuestion = Object.hasOwn(buyingQuestions, product.slug) ? buyingQuestions[product.slug] : undefined;
   const image = Object.hasOwn(manufacturerImages, product.slug) ? manufacturerImages[product.slug] : product.image;
   const displayImage = product.slug === "glass-cleaner"
@@ -2472,18 +2475,17 @@ gtag('event', 'view_item', {currency:'INR',value:${product.price},items:[{item_i
 <div class="wrap">
 <header><a class="brand" href="/">Awin Enterprises</a><a class="back" href="/">← Browse catalogue</a></header>
 <main class="card">
-<div class="photo" ${product.components || product.additionalImage ? `style="display:grid;grid-template-columns:repeat(${(product.components?.length ?? 0) > 5 ? 3 : 2},minmax(0,1fr));gap:10px;aspect-ratio:auto"` : ""}>${product.components ? product.components.map(p => `<button type="button" data-image-zoom aria-label="Zoom product image"><img src="${escapeHtml(thumbnail(p))}" data-full-image="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" style="width:100%;height:150px;object-fit:contain" loading="lazy" decoding="async"></button>`).join("") : `<button type="button" data-image-zoom aria-label="Zoom product image"><img src="${escapeHtml(thumbnail(product))}" data-full-image="${escapeHtml(displayImage)}" alt="${escapeHtml(product.name)}" style="transform:scale(${product.imageScale ?? 1})" fetchpriority="high" decoding="async"></button>`}${product.additionalImage ? `<button type="button" data-image-zoom aria-label="Zoom Gold Skin Toner"><img src="/images/product-thumbnails/92-gold.webp" data-full-image="${escapeHtml(product.additionalImage)}" alt="Gold Skin Toner" decoding="async" style="filter:brightness(1.10)"></button>` : ""}</div>
+<div class="photo" ${product.additionalImage ? `style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;aspect-ratio:auto"` : ""}>${`<button type="button" data-image-zoom aria-label="Zoom product image"><img src="${escapeHtml(thumbnail(product))}" data-full-image="${escapeHtml(displayImage)}" alt="${escapeHtml(product.name)}" style="transform:scale(${product.imageScale ?? 1})" fetchpriority="high" decoding="async"></button>`}${product.additionalImage ? `<button type="button" data-image-zoom aria-label="Zoom Gold Skin Toner"><img src="/images/product-thumbnails/92-gold.webp" data-full-image="${escapeHtml(product.additionalImage)}" alt="Gold Skin Toner" decoding="async" style="filter:brightness(1.10)"></button>` : ""}</div>
 <div>
 <div class="tag">${escapeHtml(product.category)}</div>
 <h1>${escapeHtml(product.name)}</h1>
 <p class="muted">Pack size: ${escapeHtml(product.pack)}</p>
 <div class="price">₹${product.price.toLocaleString("en-IN")} <span class="mrp">MRP ₹${product.mrp.toLocaleString("en-IN")}</span></div>
-${product.components ? `<p>Individual selling total <s>₹${product.regularTotal}</s> · Extra 5% OFF · Save extra ₹${product.savings}</p><p><a href="#kit-contents">See everything included in this kit</a></p><p class="note">${escapeHtml(product.note)}</p><p><a href="${whatsapp}">Product selection aur istemaal ki jaankari ke liye WhatsApp karein</a></p>` : ""}
 ${papayaOffer && inStock ? '<p><strong>Free prepaid delivery on one pack</strong></p>' : ""}
 <p class="product-meta"><strong class="stock">${stockLabel}</strong>${brand ? `<span>Brand: ${escapeHtml(brand)}</span>` : ""}</p>
 ${inStock ? '<a class="btn" href="#checkout">Buy Now</a><button class="btn alt" id="add-product-to-cart" type="button" hidden>Add to Cart</button><a class="btn alt" href="/?cart=open">View Cart</a><p id="add-cart-status" role="status"></p>' : ""}
 <a class="btn alt" href="${whatsapp}" rel="noopener noreferrer">Ask on WhatsApp</a>
-${details ? `<p class="muted">${escapeHtml(details.summary)} <a href="#product-details">${!details.directions.length ? "Kit details" : details.ingredients.length ? "Ingredients &amp; how to use" : "Product details &amp; how to use"}</a></p>` : '<div class="note">Please check the product packaging for ingredients, directions for use, warnings and other product-specific information. Product details and prices may change; confirm before ordering.</div>'}
+${details ? `<p class="muted">${escapeHtml(details.summary)} <a href="#product-details">${details.ingredients.length ? "Ingredients &amp; how to use" : "Product details &amp; how to use"}</a></p>` : '<div class="note">Please check the product packaging for ingredients, directions for use, warnings and other product-specific information. Product details and prices may change; confirm before ordering.</div>'}
 </div>
 </main>
 ${details ? `
@@ -2491,7 +2493,7 @@ ${details ? `
 <h2 id="product-details-title">Product details</h2>
 ${details.ingredients.length ? `<h3>Key ingredients</h3>\n<p>${details.ingredients.map(escapeHtml).join(", ")}.</p>` : ""}
 <p class="muted">Check the pack label for the full ingredient list and any warnings.</p>
-${details.directions.length ? `<h3>${product.components ? "Care routine" : "How to use"}</h3><ol>${details.directions.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>` : ""}
+${details.directions.length ? `<h3>How to use</h3><ol>${details.directions.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>` : ""}
 </section>` : ""}
 ${product.slug === "papaya-face-wash-120ml" ? `
 <section class="product-details" aria-labelledby="papaya-questions-title">
@@ -2508,15 +2510,13 @@ ${inStock ? `<h3>How do I order it, and what does delivery cost?</h3>
 ${product.slug !== "papaya-face-wash-120ml" ? `
 <section class="product-details" id="buying-questions" aria-labelledby="buying-questions-title">
 <h2 id="buying-questions-title">${escapeHtml(product.name)} FAQs</h2>
-${product.components ? `<h3 id="kit-contents">What comes in this kit?</h3>
-<ul>${product.components.map(p=>`<li>${escapeHtml(p.id===112 ? "Hair Vitalizer Aroma" : p.id===97 ? "Papaya Light Anti-Blemishing Cream" : p.name)} · ${escapeHtml(p.pack)} · 1 pack</li>`).join("")}</ul>` : ""}
 ${buyingQuestion ? `<h3>${escapeHtml(buyingQuestion)}</h3>
 <p>${escapeHtml(details?.summary ?? "This is the Almond & Cocoa Butter Cold Cream variant.")}${details ? ' <a href="#product-details">See product details</a>.' : ""}</p>` : ""}
 ${!buyingQuestion && details?.ingredients.length ? `<h3>What ingredients are listed?</h3>
 <p>Key ingredients include ${details.ingredients.map(escapeHtml).join(", ")}. Check the pack label for the full ingredient list and warnings.</p>` : ""}
-${!buyingQuestion && !product.components && details?.directions.length ? `<h3>Where can I find the directions?</h3>
+${!buyingQuestion && details?.directions.length ? `<h3>Where can I find the directions?</h3>
 <p>See <a href="#product-details">product details</a> for directions and follow the instructions on the pack.</p>` : ""}
-<h3>${product.components ? "What does the complete kit cost?" : "What pack size and price does Awin Enterprises list?"}</h3>
+<h3>What pack size and price does Awin Enterprises list?</h3>
 <p>Listed pack size: ${escapeHtml(product.pack)}. Price: ₹${product.price.toLocaleString("en-IN")} (MRP ₹${product.mrp.toLocaleString("en-IN")}).</p>
 <h3>How do I order online?</h3>
 ${inStock ? '<p>Go to <a href="#checkout">checkout</a> to enter your delivery details, see the delivery charge and pay by UPI.</p>' : `<p>This item is currently out of stock. <a href="${whatsapp}">Ask on WhatsApp</a> about availability.</p>`}
@@ -2525,7 +2525,7 @@ ${inStock ? `
 <section class="checkout" id="checkout" aria-labelledby="checkout-title">
 <h2 id="checkout-title">Checkout</h2>
 <p>${escapeHtml(product.name)} · ${escapeHtml(product.pack)} · ₹${product.price.toLocaleString("en-IN")} each</p>
-<form id="order-form" data-papaya-offer="${papayaOffer}" data-product-id="${product.id}" data-product="${escapeHtml(product.name + (product.components ? " — " + product.components.map(p=>p.name+" ("+p.pack+")").join(" + ") : ""))}" data-pack="${escapeHtml(product.pack)}" data-price="${product.price}" data-whatsapp="${PHONE}" data-upi="${UPI_ID}" data-payee="${PAYEE}">
+<form id="order-form" data-papaya-offer="${papayaOffer}" data-product-id="${product.id}" data-product="${escapeHtml(product.name)}" data-pack="${escapeHtml(product.pack)}" data-price="${product.price}" data-whatsapp="${PHONE}" data-upi="${UPI_ID}" data-payee="${PAYEE}">
 <label>Quantity <input name="quantity" type="number" min="1" max="99" value="1" required></label>
 <label>Your Name <input name="customerName" type="text" autocomplete="name" maxlength="100" required></label>
 <label>Your Address <textarea name="address" rows="3" autocomplete="street-address" maxlength="400" required></textarea></label>

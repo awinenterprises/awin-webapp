@@ -1,5 +1,4 @@
 import { products } from "./_shared/products.js";
-import { buildCareKits, kitDefinitions } from "./_shared/kits.js";
 
 const SITE = "https://awinenterprises.in";
 
@@ -10,11 +9,7 @@ function xml(value) {
 }
 
 export function onRequestGet() {
-  const kits = buildCareKits(products, kitDefinitions).map((kit) => ({
-    ...kit,
-    description: `Includes one of each: ${kit.components.map((item) => `${item.name} (${item.pack})`).join(", ")}.`,
-  }));
-  const items = [...products, ...kits].map((product) => {
+  const items = products.map((product) => {
     const brand = product.brand ?? (
       product.slug === "tulsi-power" ? "Altos Ayurveda" :
       product.slug === "charcoal-face-wash" || product.name.startsWith("Zordan ") ? "Zordan" :
