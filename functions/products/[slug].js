@@ -2351,7 +2351,7 @@ const buyingQuestions = {
 
 export async function onRequest({ params, request }) {
   if (retiredCareKitSlugs.has(params.slug)) {
-    return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}#productGrid` } });
+    return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}` } });
   }
   if (params.slug === "face-wash-gold") {
     return new Response(null, { status: 301, headers: { Location: "/products/gold-face-wash" } });
