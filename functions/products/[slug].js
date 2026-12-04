@@ -2350,6 +2350,9 @@ const buyingQuestions = {
 };
 
 export async function onRequest({ params }) {
+  if (params.slug === "face-wash-gold") {
+    return new Response(null, { status: 301, headers: { Location: "/products/gold-face-wash" } });
+  }
   if (params.slug === "papaya-face-wash-60ml" || params.slug === "face-wash-papaya") {
     return new Response(null, { status: 301, headers: { Location: "/products/papaya-face-wash-120ml" } });
   }
