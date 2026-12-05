@@ -27,6 +27,9 @@ export function onRequestGet() {
       availability: (product.inStock ?? true) ? "in_stock" : "out_of_stock",
       price: `${Number(product.price).toFixed(2)} INR`,
       condition: "new",
+      ...(["oreslim-tea", "oreslim-advance-fat-burner-tablets"].includes(product.slug)
+        ? { excluded_destination: "Free_listings" }
+        : {}),
       product_type: product.category,
       ...(brand ? { brand } : {}),
       ...(product.gtin ? { gtin: product.gtin } : {}),
