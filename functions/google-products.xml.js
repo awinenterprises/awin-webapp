@@ -20,7 +20,10 @@ export function onRequestGet() {
       title: `${product.name} - ${product.pack}`,
       description: `${product.name}, ${product.pack}. ${product.description}`,
       link: `${SITE}/products/${product.slug}`,
-      image_link: product.image,
+      image_link: new URL(
+        product.slug === "rose-and-gold-toner" ? "/images/altos/rose-and-gold-toner.jpg" : product.image,
+        SITE
+      ).href,
       availability: (product.inStock ?? true) ? "in_stock" : "out_of_stock",
       price: `${Number(product.price).toFixed(2)} INR`,
       condition: "new",
