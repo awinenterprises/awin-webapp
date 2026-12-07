@@ -2353,6 +2353,17 @@ export async function onRequest({ params, request }) {
   if (retiredCareKitSlugs.has(params.slug)) {
     return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}` } });
   }
+  const duplicateProductTargets = {
+    "face-wash-charcoal": "charcoal-face-wash",
+    "face-pack-beauty": "beauty-face-pack"
+  };
+  if (Object.hasOwn(duplicateProductTargets, params.slug)) {
+    const target = duplicateProductTargets[params.slug];
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `/products/${target}${new URL(request.url).search}` }
+    });
+  }
   if (params.slug === "face-wash-gold") {
     return new Response(null, { status: 301, headers: { Location: "/products/gold-face-wash" } });
   }
