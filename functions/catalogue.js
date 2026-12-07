@@ -30,6 +30,7 @@ a{color:#14532d}ul{columns:2;column-gap:3rem}li{break-inside:avoid;margin-bottom
 <header><a href="/">Awin Enterprises storefront</a></header>
 <main>
 <h1>Product catalogue</h1>
+<nav aria-label="Shop by category"><a href="/categories/skin-care">Skin Care</a> · <a href="/categories/hair-care">Hair Care</a></nav>
 <ul>
 ${links}
 </ul>
