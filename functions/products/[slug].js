@@ -2349,6 +2349,27 @@ const buyingQuestions = {
   "ft-15-fruit-extract": "How many fruits are in the FT-15 blend?"
 };
 
+const priorityProductMeta = {
+  "papaya-face-wash-120ml": ["Zordan Papaya Face Wash 120 ml", "A papaya and aloe vera facial cleanser in a 120 ml pack."],
+  "sunscreen-spf-50": ["SPF 50 Sunscreen 60 g", "SPF 50 sunscreen in a 60 g pack."],
+  "anti-dandruff-shampoo": ["Neemlite Anti-Dandruff Shampoo 200 ml", "Neemlite anti-dandruff shampoo in a 200 ml bottle."],
+  "prevent-hair-fall-shampoo": ["Amla Plus Prevent Hair Fall Shampoo 200 ml", "Amla Plus shampoo in a 200 ml bottle."],
+  "under-eye-cream": ["Zordan Under Eye Cream 10 g", "Zordan under-eye cream in a compact 10 g pack."],
+  "anti-wrinkle-cream": ["Anti Wrinkle Face Cream 50 g", "Anti Wrinkle Cream for facial skincare, in a 50 g pack."],
+  "choco-kidz-powder": ["Choco Kidz Chocolate Powder 200 g", "Choco Kidz chocolate powder in a 200 g pack."],
+  "winter-care-cream": ["Zordan Winter Care Cold Cream 50 g", "Zordan winter moisturising cream with tulsi and aloe vera, in a 50 g pack."],
+  "hydra-boost-gel": ["Hydra Boost Skin Gel 30 g", "Hydra Boost Gel for skincare in a 30 g pack."],
+  "tulsi-power": ["Altos Tulsi Power Drops 20+10 ml", "Altos Tulsi Power drops in a 20+10 ml pack."],
+  "aroplex-plus-plus": ["Aroplex Plus+ Capsules 60 Count", "Aroplex Plus+ in a pack of 60 capsules."],
+  "vitamin-c-serum": ["Zordan Vitamin C Face Serum 15 ml", "Zordan Vitamin C face serum with niacinamide, in a 15 ml dropper bottle."],
+  "advance-hair-serum": ["Zordan Advance Hair Serum 15 ml", "Zordan Advance Hair Serum for scalp application in a 15 ml dropper bottle."],
+  "hair-conditioner": ["Hair Conditioner 200 ml", "Rinse-off hair conditioner in a 200 ml bottle."],
+  "paindon-oil": ["Paindon Massage Oil 40 ml", "Paindon Oil for external massage in a 40 ml bottle."],
+  "sanjeevani-granules": ["Altos Sanjeevani Granules 12 Sachets", "Altos Sanjeevani herbal granules in a pack of 12 sachets (60 g total)."],
+  "heal-cough-syrup-sugar-free": ["Heal Sugar-Free Cough Syrup 100 ml", "Heal Sugar-Free Cough Syrup in a 100 ml bottle."],
+  "ft-15-fruit-extract": ["FT-15 Multi-Berry Fruit Extract 500 ml", "FT-15 concentrated multi-berry fruit extract in a 500 ml bottle."]
+};
+
 export async function onRequest({ params, request }) {
   if (retiredCareKitSlugs.has(params.slug)) {
     return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}` } });
@@ -2414,10 +2435,14 @@ export async function onRequest({ params, request }) {
     returnFees: "https://schema.org/FreeReturn",
     merchantReturnLink: `${url}#returns`
   };
-  const title = `Buy ${product.name} Online in India | Awin Enterprises`;
+  const seo = Object.hasOwn(priorityProductMeta, product.slug) ? priorityProductMeta[product.slug] : undefined;
+  const title = `${seo?.[0] ?? `Buy ${product.name} Online in India`} | Awin Enterprises`;
   const description = details
     ? `${product.name} (${product.pack}). ${details.summary}`
     : `View ${product.name} by Awin Enterprises. Pack: ${product.pack}. Check current price, availability and ordering details on WhatsApp.`;
+  const metaDescription = seo
+    ? `${seo[1]} Check price and order from Awin Enterprises in Ujjain, with delivery across India.`
+    : description;
   const message = `Hello Awin Enterprises, I want to enquire about ${product.name} (${product.pack}). Please confirm current price and availability.`;
   const whatsapp = `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;
   const jsonLd = JSON.stringify({
@@ -2456,17 +2481,17 @@ gtag('event', 'view_item', {currency:'INR',value:${product.price},items:[{item_i
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<meta name="description" content="${escapeHtml(description)}">
+<meta name="description" content="${escapeHtml(metaDescription)}">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="product">
 <meta property="og:title" content="${escapeHtml(title)}">
-<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:description" content="${escapeHtml(metaDescription)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${escapeHtml(image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
-<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:description" content="${escapeHtml(metaDescription)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
 <script type="application/ld+json">${jsonLd}</script>
 <link rel="stylesheet" href="/assets/image-zoom.75f50c5390fe.css">
