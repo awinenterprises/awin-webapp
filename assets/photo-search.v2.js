@@ -32,7 +32,7 @@
     const typeWords = new Set(words(label.replace(/(?:tea\s+tree|coconut|jojoba|almond|argan)\s+oil/gi, "")));
     const detected = types.filter(w => typeWords.has(w));
     const concerns = ["dandruff", "hairfall", "acne", "blemish", "wrinkle"];
-    return catalogProducts.map(p => {
+    const ranked = catalogProducts.map(p => {
       const name = new Set(words(p.name).filter(w => !ignored.has(w)));
       const common = [...name].filter(w => seen.has(w));
       const sameType = detected.some(w => name.has(w));
@@ -41,6 +41,7 @@
         common.length * 3 + common.length / name.size + Number(sameType) + (concern ? 6 : 0) : 0;
       return {p, score};
     }).filter(row => row.score > 0).sort((a,b) => b.score - a.score).slice(0,8);
+    return ranked.filter(row => row.score >= ranked[0].score * 0.6);
   }
 
   async function scan(file) {
