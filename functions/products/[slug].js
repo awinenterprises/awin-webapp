@@ -1,3 +1,4 @@
+import qrcode from "../../assets/upi-qr.v1.js";
 import { products } from "../_shared/products.js";
 const retiredCareKitSlugs = new Set(["anti-dandruff-care-kit","hair-fall-care-kit","anti-ageing-care-kit","blemish-care-kit","kids-immunity-pack","daily-essential-kit","kitchen-essentials-kit","home-cleaning-essentials-kit"]);
 
@@ -2418,6 +2419,22 @@ export async function onRequest({ params, request }) {
     ? "Free delivery across India on one Papaya Face Wash 120 ml pack ordered on its own and paid by UPI. Standard shipping is ₹50 below ₹1,000 and free from ₹1,000."
     : "Delivery across India costs a flat ₹50 on orders below ₹1,000 and is free on orders of ₹1,000 or more.";
   const initialShipping = papayaOffer || product.price >= 1000 ? 0 : 50;
+  const qrQuantity = new URL(request.url).searchParams.get("upi-qr");
+  if (qrQuantity !== null) {
+    if (!inStock || !/^[1-9][0-9]?$/.test(qrQuantity)) {
+      return new Response("Invalid payment QR request", { status: 400 });
+    }
+    const quantity = Number(qrQuantity);
+    const subtotal = product.price * quantity;
+    const shipping = subtotal >= 1000 || (papayaOffer && quantity === 1) ? 0 : 50;
+    const upi = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE)}&am=${(subtotal + shipping).toFixed(2)}&cu=INR`;
+    const qr = qrcode(0, "M");
+    qr.addData(upi);
+    qr.make();
+    return new Response(qr.createSvgTag({ cellSize: 6, margin: 24, scalable: true }), {
+      headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
+    });
+  }
   const stockLabel = inStock ? "In stock" : "Out of stock";
   const brand = product.brand ?? (
     product.slug === "tulsi-power" ? "Altos Ayurveda" :
@@ -2574,7 +2591,7 @@ ${papayaOffer ? '<label>Payment method <select name="paymentMethod"><option valu
 <div class="upi-payment" id="upi-payment" hidden>
 <h3>Pay via UPI</h3>
 <p>UPI ID: <code>${UPI_ID}</code></p>
-<img id="upi-qr" width="184" height="184" alt="Awin Enterprises UPI payment QR" loading="lazy" decoding="async">
+<img id="upi-qr" width="184" height="184" alt="Awin Enterprises UPI payment QR" loading="lazy" decoding="async" style="visibility:hidden">
 <a id="upi-link" class="btn" href="#" rel="external">Open UPI app</a>
 <a id="browser-checkout-link" class="btn alt" target="_blank" rel="noopener noreferrer" hidden>Open checkout in browser</a><p id="upi-help" class="upi-help" role="status" aria-live="polite">If your UPI app does not open, enter the UPI ID and total shown above in your payment app, or scan this QR from another device.</p>
 <p class="muted">Check the payee and total in your UPI app before paying. After payment, send your UPI transaction reference or receipt and delivery address to Awin for order confirmation.</p>
@@ -2595,8 +2612,7 @@ ${papayaOffer ? '<label>Payment method <select name="paymentMethod"><option valu
 </section>
 </div>
 <footer>© Awin Enterprises · <a href="https://awinenterprises.in/">awinenterprises.in</a></footer>
-${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
-<script>
+${inStock ? `<script>
   const gaItem = {item_id: ${JSON.stringify(String(product.id))}, item_name: ${JSON.stringify(product.name)}, price: ${product.price}, quantity: 1};
   const trackGa = (eventName, data) => { if (typeof window.gtag === "function") window.gtag("event", eventName, data); };
   const form = document.getElementById("order-form");
@@ -2677,7 +2693,13 @@ ${inStock ? `<script src="/assets/upi-qr.v1.js"></script>
       ? "intent://" + upi.slice("upi://".length) +
         "#Intent;scheme=upi;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end"
       : upi;
-    qr.src = createUpiQrImage(upi);
+    const qrUrl = new URL(currentPage.pathname, currentPage.origin);
+    qrUrl.searchParams.set("upi-qr", String(quantity.valueAsNumber));
+    if (qr.src !== qrUrl.href || (qr.complete && !qr.naturalWidth)) {
+      qr.style.visibility = "hidden";
+      qr.onload = () => { qr.style.visibility = "visible"; };
+      qr.src = qrUrl.href;
+    }
   }
 
   document.querySelector('a[href="#checkout"]')?.addEventListener("click", () => {
