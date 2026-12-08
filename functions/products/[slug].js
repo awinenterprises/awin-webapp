@@ -2738,6 +2738,9 @@ ${inStock ? `<script>
       if (request.signal.aborted) return;
       if (quote.available === true && quote.destinationPincode === pin) {
         pinStatus.textContent = "Shadowfax covers PIN " + pin + " for standard delivery. Confirm COD with Awin on WhatsApp.";
+      } else if (quote.reason === "unknown_pin") {
+        pinStatus.textContent = "PIN " + pin + " was not found. Check the PIN and try again.";
+        return;
       } else if (quote.available === false) {
         pinStatus.textContent = "Standard Shadowfax delivery is not listed for PIN " + pin + ". Ask Awin about other options before paying.";
       } else {
