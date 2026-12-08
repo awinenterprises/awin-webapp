@@ -11,6 +11,23 @@ export async function onRequestGet({ request, env }) {
     if (!/^[1-9][0-9]{5}$/.test(pin) || !Number.isFinite(weight) || weight <= 0 || weight > 2)
       return json({ error: "Enter a valid 6-digit PIN and weight up to 2 kg." }, 400);
     if (!env.SHADOWFAX_PRODUCTION_TOKEN) return json({ error: "Production rate service is not configured." }, 503);
+    if (params.get("check") === "coverage") {
+      const lookup = new URL("https://dale.shadowfax.in/api/v1/clients/serviceability/");
+      lookup.searchParams.set("service", "customer_delivery");
+      lookup.searchParams.set("pincodes", pin);
+      const result = await fetch(lookup, {
+        signal: AbortSignal.timeout(8000),
+        headers: { Authorization: "Token " + env.SHADOWFAX_PRODUCTION_TOKEN }
+      });
+      if (!result.ok) return json({ error: "Carrier coverage lookup unavailable." }, 502);
+      const body = await result.json();
+      const entries = Array.isArray(body) ? body : body?.results;
+      if (!Array.isArray(entries)) return json({ error: "Invalid carrier coverage response." }, 502);
+      const tier = env.SHADOWFAX_DELIVERY_TIER || "Regular";
+      const available = entries.some(item => String(item.code) === pin &&
+        Array.isArray(item.services) && item.services.includes(tier));
+      return json({ available, destinationPincode: pin });
+    }
     const response = await fetch("https://dale.shadowfax.in/api/v1/clients/rate_calculator/", {
       method: "POST",
       signal: AbortSignal.timeout(8000),
