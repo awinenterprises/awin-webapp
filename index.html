@@ -182,7 +182,8 @@
     <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2 bg-white">
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
-        <input type="text" id="searchInput" aria-label="Search products" oninput="renderProducts()" placeholder="Search products by name or benefit..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50/50" />
+        <input type="text" style="padding-right:48px" id="searchInput" aria-label="Search products" oninput="renderProducts()" placeholder="Search products by name or benefit..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50/50" />
+        <button id="photoOpen" type="button" aria-haspopup="dialog" aria-label="Photo se product khojein" title="Photo se khojein" style="position:absolute;right:2px;top:0;height:100%;width:44px;color:#6b21a8"><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
       </div>
     </div>
   </div>
@@ -199,6 +200,20 @@
       Saare products dekhein
     </a>
   </div>
+
+  <dialog id="photoSearch" aria-labelledby="photoTitle" style="margin:auto;padding:1.25rem;border-radius:1rem;width:min(92vw,28rem);max-height:85vh;overflow:auto">
+    <button id="photoClose" type="button" aria-label="Close photo search" style="float:right;padding:0 .5rem;font-size:1.4rem">×</button>
+    <h2 id="photoTitle" class="font-bold text-purple-700">Photo se product khojein</h2>
+    <p class="text-sm mt-2">Product ka naam ya front label saaf dikhna chahiye. Photo aapke device par hi padhi jaati hai.</p>
+    <div class="flex gap-2 mt-2">
+      <button type="button" id="takePhoto" class="rounded-xl bg-purple-700 text-white px-4 py-2">Camera</button>
+      <button type="button" id="pickPhoto" class="rounded-xl border px-4 py-2">Gallery</button>
+    </div>
+    <input hidden type="file" accept="image/*" capture="environment" id="cameraFile">
+    <input hidden type="file" accept="image/*" id="galleryFile">
+    <p role="status" id="photoStatus" class="text-sm mt-2"></p>
+    <ul id="photoResults"></ul>
+  </dialog>
 
   <main class="max-w-7xl mx-auto px-4 flex-1 pb-16 w-full">
     <section id="shopByConcern" class="mb-6 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-emerald-50 border border-purple-100 p-4 sm:p-6 shadow-sm" aria-labelledby="concernTitle">
@@ -395,5 +410,6 @@
 
   <script defer src="/assets/upi-qr.v1.js"></script>
   <script defer src="/assets/catalog.6a595c5745c2.js"></script>
+  <script defer src="/assets/photo-search.v1.js"></script>
 </body>
 </html>
