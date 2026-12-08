@@ -122,6 +122,12 @@
       #offerBanner { position: static; }
       .catalogue-search { top: 0; }
     }
+    .popular-product-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem 1rem;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col relative">
@@ -226,7 +232,7 @@
       </ul>
     </section>
 
-    <nav aria-label="Popular products" class="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-semibold text-purple-700">
+    <nav aria-label="Popular products" class="popular-product-links mt-8 text-sm font-semibold text-purple-700">
       <a class="underline underline-offset-2" href="/products/papaya-face-wash-120ml">Papaya Face Wash</a>
       <a class="underline underline-offset-2" href="/products/cold-cream">Cold Cream</a>
       <a class="underline underline-offset-2" href="/products/tulsi-power">Tulsi Power</a>
