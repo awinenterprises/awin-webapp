@@ -15,10 +15,21 @@ export async function onRequestGet({ request, env }) {
       const lookup = new URL("https://dale.shadowfax.in/api/v1/clients/serviceability/");
       lookup.searchParams.set("service", "customer_delivery");
       lookup.searchParams.set("pincodes", pin);
-      const result = await fetch(lookup, {
+      const [postal, result] = await Promise.all([fetch("https://api.postalpincode.in/pincode/" + pin, {
+        signal: AbortSignal.timeout(6500)
+      }), fetch(lookup, {
         signal: AbortSignal.timeout(8000),
         headers: { Authorization: "Token " + env.SHADOWFAX_PRODUCTION_TOKEN }
-      });
+      })]);
+      if (!postal.ok) return json({ error: "Postal PIN lookup unavailable." }, 502);
+      const postalResult = (await postal.json())?.[0];
+      if (postalResult?.Status === "Error" && /no records found/i.test(postalResult.Message ?? "")) {
+        return json({ available: false, destinationPincode: pin, reason: "unknown_pin" });
+      }
+      if (postalResult?.Status !== "Success" || !Array.isArray(postalResult.PostOffice) ||
+          !postalResult.PostOffice.some(office => String(office.Pincode) === pin)) {
+        return json({ error: "Postal PIN could not be verified." }, 502);
+      }
       if (!result.ok) return json({ error: "Carrier coverage lookup unavailable." }, 502);
       const body = await result.json();
       const entries = Array.isArray(body) ? body : body?.results;
