@@ -2582,7 +2582,9 @@ ${inStock ? `
 <label>Quantity <input name="quantity" type="number" min="1" max="99" value="1" required></label>
 <label>Your Name <input name="customerName" type="text" autocomplete="name" maxlength="100" required></label>
 <label>Your Address <textarea name="address" rows="3" autocomplete="street-address" maxlength="400" required></textarea></label>
-<label>Your Area Pincode <input name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter a six-digit Indian pincode" required></label>
+<label>Your Area Pincode <input name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter a six-digit Indian pincode" required aria-describedby="delivery-pin-status"></label>
+<p id="delivery-pin-status" class="muted" role="status">Enter your 6-digit PIN to check delivery coverage.</p>
+<a id="delivery-pin-help" href="https://wa.me/${PHONE}" hidden>Ask Awin about delivery on WhatsApp</a>
 ${papayaOffer ? '<label>Payment method <select name="paymentMethod"><option value="prepaid">Prepaid UPI</option><option value="cod">Cash on delivery</option></select></label>' : ""}
 <p>Product subtotal <output id="order-subtotal" aria-live="polite">₹${product.price.toLocaleString("en-IN")}</output></p>
 <p>Delivery <output id="order-shipping" aria-live="polite">${initialShipping ? "₹50" : "Free"}</output></p>
@@ -2709,6 +2711,48 @@ ${inStock ? `<script>
   quantity.addEventListener("input", updateCheckout);
   paymentMethod?.addEventListener("change", updateCheckout);
   updateCheckout();
+
+  const pinInput = form.elements.pincode;
+  const pinStatus = document.getElementById("delivery-pin-status");
+  const pinHelp = document.getElementById("delivery-pin-help");
+  let pinRequest;
+
+  async function checkDeliveryPin() {
+    pinRequest?.abort();
+    const pin = pinInput.value.trim();
+    pinHelp.hidden = true;
+    if (!/^[1-9][0-9]{5}$/.test(pin)) {
+      pinStatus.textContent = "Enter a valid 6-digit PIN to check delivery coverage.";
+      return;
+    }
+
+    const request = new AbortController();
+    pinRequest = request;
+    pinStatus.textContent = "Checking delivery for PIN " + pin + "…";
+    try {
+      const response = await fetch("/api/shadowfax-rate?pincode=" + pin, {
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(10000)])
+      });
+      if (!response.ok) throw new Error("Carrier lookup failed");
+      const quote = await response.json();
+      if (request.signal.aborted) return;
+      if (quote.available === true && quote.destinationPincode === pin) {
+        pinStatus.textContent = "Delivery available for PIN " + pin + " via Shadowfax. For COD, confirm eligibility with Awin on WhatsApp.";
+        return;
+      }
+      if (quote.available !== false) throw new Error("Unexpected carrier response");
+      pinStatus.textContent = "Shadowfax could not confirm delivery for PIN " + pin + ". Ask Awin before paying.";
+    } catch {
+      if (request.signal.aborted) return;
+      pinStatus.textContent = "Could not check delivery right now. Ask Awin before paying.";
+    }
+    pinHelp.href = "https://wa.me/" + form.dataset.whatsapp + "?text=" +
+      encodeURIComponent("Hello Awin, can you confirm delivery to PIN " + pin + " for " + form.dataset.product + "?");
+    pinHelp.hidden = false;
+  }
+
+  pinInput.addEventListener("input", checkDeliveryPin);
+  if (pinInput.value) checkDeliveryPin();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
