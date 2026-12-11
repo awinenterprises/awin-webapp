@@ -15,6 +15,10 @@
   <title>Awin Enterprises | Altos Ayurvedic & Daily Care Products, Home Delivery in India</title>
   <meta name="description" content="Shop Altos and Zordan products, personal care essentials from Awin Enterprises in Ujjain, with delivery across India.">
   <link rel="canonical" href="https://awinenterprises.in/">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#06226b">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/catalog.24758c5c739e.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
@@ -413,5 +417,12 @@
   <script defer src="/assets/upi-qr.v1.js"></script>
   <script defer src="/assets/catalog.987750a50184.js"></script>
   <script defer src="/assets/photo-search.v2.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
