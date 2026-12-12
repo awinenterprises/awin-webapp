@@ -575,7 +575,7 @@
           throw new Error("Cart changed during verification");
         }
         const orderItems = quote.items.map(item => `• ${item.name} (${item.pack}) x ${item.quantity} = ₹${item.lineTotal}`);
-        activeCheckoutPayload = { type: "cart", subtotal: quote.subtotal, itemsText: orderItems.join("\n"), priceVerified: true };
+        activeCheckoutPayload = { type: "cart", subtotal: quote.subtotal, itemsText: orderItems.join("\n"), priceVerified: true, signedQuote: quote.signedQuote };
         trackAwinEvent('begin_checkout',{currency:'INR',value:quote.subtotal,items:awinCartGaItems()});
         setupCheckoutView(quote.subtotal);
         document.getElementById("cartModal").classList.add("hidden");
@@ -692,8 +692,22 @@
       activeCheckoutPayload = null;
     }
 
-    function submitToWhatsApp(isPaid) {
-      if (!activeCheckoutPayload || activeCheckoutPayload.priceVerified !== true) return;
+    async function submitToWhatsApp(isPaid) {
+      const checkout = activeCheckoutPayload;
+      if (!checkout || checkout.priceVerified !== true || !checkout.signedQuote) return;
+      try {
+        const response = await fetch("/api/verify-checkout-quote", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ signedQuote: checkout.signedQuote }),
+          signal: AbortSignal.timeout(10000)
+        });
+        const result = await response.json();
+        if (!response.ok || result.valid !== true || result.subtotal !== checkout.subtotal ||
+            result.currency !== "INR" || checkout !== activeCheckoutPayload) throw new Error("Quote verification failed");
+      } catch {
+        alert("Price verification expired or failed. Please reopen checkout and do not pay until the price is verified.");
+        return;
+      }
       const name = document.getElementById("custName").value.trim();
       const phone = document.getElementById("custPhone").value.trim();
       const address = document.getElementById("custAddress").value.trim();
@@ -717,6 +731,7 @@
 
       let msg = `*NEW ORDER / INQUIRY - AWIN ENTERPRISES*\n\n`;
       msg += `*Payment Status:* ${paymentStatusText}\n`;
+      msg += `*Quote ID (not payment confirmation):* ${JSON.parse(checkout.signedQuote.payload).quoteId}\n`;
       const subtotal = activeCheckoutPayload.subtotal;
       const shipping = delivery?.fee;
       msg += "*Product subtotal:* ₹" + subtotal + "\n";
