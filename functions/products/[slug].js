@@ -2782,16 +2782,33 @@ ${inStock ? `<script>
   pinInput.addEventListener("input", checkDeliveryPin);
   if (pinInput.value) checkDeliveryPin();
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     for (const field of [form.elements.customerName, form.elements.address]) {
       field.value = field.value.trim();
     }
     if (!form.reportValidity() || !verifiedQuote || verifiedQuote.items[0].quantity !== quantity.valueAsNumber) return;
+    const quoteAtSubmit = verifiedQuote;
+    if (!quoteAtSubmit.signedQuote) return;
+    try {
+      const response = await fetch("/api/verify-checkout-quote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signedQuote: quoteAtSubmit.signedQuote }),
+        signal: AbortSignal.timeout(10000)
+      });
+      const check = await response.json();
+      if (!response.ok || check.valid !== true || check.subtotal !== quoteAtSubmit.subtotal ||
+          quoteAtSubmit !== verifiedQuote || quoteAtSubmit.items[0].quantity !== quantity.valueAsNumber) throw new Error("Invalid quote");
+    } catch {
+      alert("Price quote expired or failed verification. Please refresh the price and try again. Do not pay yet.");
+      verifyProductPrice();
+      return;
+    }
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
     const message = [
       isCod() ? "Hello Awin Enterprises, please review my COD request (not yet accepted)." : "Hello Awin Enterprises, I am sharing my claimed UPI payment for manual bank verification (not yet confirmed).",
+      "Quote ID (not payment confirmation): " + JSON.parse(quoteAtSubmit.signedQuote.payload).quoteId,
       "Product: " + form.dataset.product + " (" + form.dataset.pack + ")",
       "Quantity: " + quantity.value,
       "Product subtotal: " + formatPrice.format(amount),
