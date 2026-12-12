@@ -2643,7 +2643,30 @@ ${inStock ? `<script>
   const formatPrice = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
   const shipping = document.getElementById("order-shipping");
   const total = document.getElementById("order-total");
-  const productSubtotal = () => Number(form.dataset.price) * quantity.valueAsNumber;
+  let verifiedQuote = null;
+  let quoteRequestId = 0;
+  const productSubtotal = () => verifiedQuote?.subtotal ?? 0;
+  async function verifyProductPrice() {
+    const requestId = ++quoteRequestId;
+    verifiedQuote = null;
+    updateCheckout();
+    const qty = quantity.valueAsNumber;
+    if (!quantity.validity.valid || !Number.isSafeInteger(qty) || qty < 1 || qty > 20) return;
+    try {
+      const response = await fetch("/api/checkout-quote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ id: Number(form.dataset.productId), quantity: qty }] }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error("Quote unavailable");
+      const quote = await response.json();
+      if (requestId !== quoteRequestId) return;
+      if (!quote.priceVerified || quote.items?.length !== 1 || quote.items[0].id !== Number(form.dataset.productId) ||
+          quote.items[0].quantity !== qty || !Number.isSafeInteger(quote.subtotal) || quote.subtotal < 1) throw new Error("Invalid quote");
+      verifiedQuote = quote;
+    } catch { if (requestId !== quoteRequestId) return; }
+    updateCheckout();
+  }
   const paymentMethod = form.elements.paymentMethod;
   const isCod = () => paymentMethod?.value === "cod";
   const deliveryCharge = (amount, qty) =>
@@ -2667,12 +2690,13 @@ ${inStock ? `<script>
   function updateCheckout() {
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
-    subtotal.value = quantity.validity.valid ? formatPrice.format(amount) : "—";
-    shipping.value = quantity.validity.valid ? (charge ? formatPrice.format(charge) : "Free") : "—";
-    total.value = quantity.validity.valid ? formatPrice.format(amount + charge) : "—";
-    payment.hidden = !quantity.validity.valid || isCod();
+    const priceReady = !!verifiedQuote;
+    subtotal.value = quantity.validity.valid && priceReady ? formatPrice.format(amount) : "Verifying price…";
+    shipping.value = quantity.validity.valid && priceReady ? (charge ? formatPrice.format(charge) : "Free") : "—";
+    total.value = quantity.validity.valid && priceReady ? formatPrice.format(amount + charge) : "—";
+    payment.hidden = !quantity.validity.valid || !priceReady || isCod();
     form.elements.reference.closest("label").hidden = isCod();
-    confirmPayment.disabled = !quantity.validity.valid;
+    confirmPayment.disabled = !quantity.validity.valid || !priceReady;
     confirmPayment.textContent = isCod() ? "Request COD on WhatsApp" : "Confirm payment on WhatsApp";
     browserLink.hidden = payment.hidden || !isAndroid || browserCheckout;
     if (payment.hidden) return;
@@ -2708,7 +2732,7 @@ ${inStock ? `<script>
     const qty = Number(quantity.value) || 1;
     trackGa('begin_checkout', {currency:'INR',value:gaItem.price*qty+deliveryCharge(gaItem.price*qty, qty),items:[{...gaItem,quantity:qty}]});
   });
-  quantity.addEventListener("input", updateCheckout);
+  quantity.addEventListener("input", verifyProductPrice);
   paymentMethod?.addEventListener("change", updateCheckout);
   updateCheckout();
 
@@ -2763,7 +2787,7 @@ ${inStock ? `<script>
     for (const field of [form.elements.customerName, form.elements.address]) {
       field.value = field.value.trim();
     }
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || !verifiedQuote || verifiedQuote.items[0].quantity !== quantity.valueAsNumber) return;
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
     const message = [
