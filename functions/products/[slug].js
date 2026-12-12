@@ -2697,7 +2697,7 @@ ${inStock ? `<script>
     payment.hidden = !quantity.validity.valid || !priceReady || isCod();
     form.elements.reference.closest("label").hidden = isCod();
     confirmPayment.disabled = !quantity.validity.valid || !priceReady;
-    confirmPayment.textContent = isCod() ? "Request COD on WhatsApp" : "Confirm payment on WhatsApp";
+    confirmPayment.textContent = isCod() ? "Request COD verification on WhatsApp" : "Send payment details for verification";
     browserLink.hidden = payment.hidden || !isAndroid || browserCheckout;
     if (payment.hidden) return;
 
@@ -2734,7 +2734,7 @@ ${inStock ? `<script>
   });
   quantity.addEventListener("input", verifyProductPrice);
   paymentMethod?.addEventListener("change", updateCheckout);
-  updateCheckout();
+  verifyProductPrice();
 
   const pinInput = form.elements.pincode;
   const pinStatus = document.getElementById("delivery-pin-status");
@@ -2791,16 +2791,17 @@ ${inStock ? `<script>
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
     const message = [
-      isCod() ? "Hello Awin Enterprises, please confirm my cash on delivery order." : "Hello Awin Enterprises, please verify my UPI payment and confirm my order.",
+      isCod() ? "Hello Awin Enterprises, please review my COD request (not yet accepted)." : "Hello Awin Enterprises, I am sharing my claimed UPI payment for manual bank verification (not yet confirmed).",
       "Product: " + form.dataset.product + " (" + form.dataset.pack + ")",
       "Quantity: " + quantity.value,
       "Product subtotal: " + formatPrice.format(amount),
       "Delivery: " + (charge ? formatPrice.format(charge) : "Free"),
       "Total: " + formatPrice.format(amount + charge),
       "Delivery pincode: " + form.elements.pincode.value,
-      ...(isCod() ? ["Payment method: Cash on delivery"] : ["UPI transaction reference: " + (form.elements.reference.value.trim() || "I will share the receipt.")]),
+      ...(isCod() ? ["Payment method: Cash on delivery"] : ["UPI reference (unverified): " + (form.elements.reference.value.trim() || "I will share the receipt.")]),
       "Customer name: " + form.elements.customerName.value.trim(),
-      "Delivery address: " + form.elements.address.value.trim()
+      "Delivery address: " + form.elements.address.value.trim(),
+       "STATUS: PAYMENT NOT VERIFIED; ORDER NOT ACCEPTED. Awin will verify actual bank credit and payable amount before confirmation."
     ].join("\\n");
     trackGa('whatsapp_order_inquiry', {currency:'INR',value:amount+charge,items:[{...gaItem,quantity:Number(quantity.value)}]});
     window.location.assign("https://wa.me/" + form.dataset.whatsapp + "?text=" + encodeURIComponent(message));
