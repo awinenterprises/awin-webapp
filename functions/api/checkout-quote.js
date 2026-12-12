@@ -1,4 +1,5 @@
-import catalog from "../_catalog-prices.json";
+import { products } from "../_shared/products.js";
+const catalog = Object.fromEntries(products.map(product => [String(product.id), product]));
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
