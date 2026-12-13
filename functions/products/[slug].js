@@ -2359,7 +2359,7 @@ const priorityProductMeta = {
   "anti-wrinkle-cream": ["Anti Wrinkle Face Cream 50 g", "Anti Wrinkle Cream for facial skincare, in a 50 g pack."],
   "choco-kidz-powder": ["Choco Kidz Chocolate Powder 200 g", "Choco Kidz chocolate powder in a 200 g pack."],
   "winter-care-cream": ["Zordan Winter Care Cold Cream 50 g", "Zordan winter moisturising cream with tulsi and aloe vera, in a 50 g pack."],
-  "hydra-boost-gel": ["Hydra Boost Skin Gel 30 g", "Hydra Boost Gel for skincare in a 30 g pack."],
+  "hydra-boost-gel": ["Hydra Boost Skin Gel 50 ml", "Hydra Boost Gel for skincare in a 50 ml pack."],
   "tulsi-power": ["Altos Tulsi Power Drops 20+10 ml", "Altos Tulsi Power drops in a 20+10 ml pack."],
   "aroplex-plus-plus": ["Aroplex Plus+ Capsules 60 Count", "Aroplex Plus+ in a pack of 60 capsules."],
   "vitamin-c-serum": ["Zordan Vitamin C Face Serum 15 ml", "Zordan Vitamin C face serum with niacinamide, in a 15 ml dropper bottle."],
@@ -2377,7 +2377,9 @@ export async function onRequest({ params, request }) {
   }
   const duplicateProductTargets = {
     "face-wash-charcoal": "charcoal-face-wash",
-    "face-pack-beauty": "beauty-face-pack"
+    "face-pack-beauty": "beauty-face-pack",
+    "ubtan-face-wash": "face-wash-ubtan",
+    "face-wash-skin-glow": "skin-glow-face-wash"
   };
   if (Object.hasOwn(duplicateProductTargets, params.slug)) {
     const target = duplicateProductTargets[params.slug];
