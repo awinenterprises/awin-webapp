@@ -2643,7 +2643,30 @@ ${inStock ? `<script>
   const formatPrice = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
   const shipping = document.getElementById("order-shipping");
   const total = document.getElementById("order-total");
-  const productSubtotal = () => Number(form.dataset.price) * quantity.valueAsNumber;
+  let verifiedQuote = null;
+  let quoteRequestId = 0;
+  const productSubtotal = () => verifiedQuote?.subtotal ?? 0;
+  async function verifyProductPrice() {
+    const requestId = ++quoteRequestId;
+    verifiedQuote = null;
+    updateCheckout();
+    const qty = quantity.valueAsNumber;
+    if (!quantity.validity.valid || !Number.isSafeInteger(qty) || qty < 1 || qty > 20) return;
+    try {
+      const response = await fetch("/api/checkout-quote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ id: Number(form.dataset.productId), quantity: qty }] }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error("Quote unavailable");
+      const quote = await response.json();
+      if (requestId !== quoteRequestId) return;
+      if (!quote.priceVerified || quote.items?.length !== 1 || quote.items[0].id !== Number(form.dataset.productId) ||
+          quote.items[0].quantity !== qty || !Number.isSafeInteger(quote.subtotal) || quote.subtotal < 1) throw new Error("Invalid quote");
+      verifiedQuote = quote;
+    } catch { if (requestId !== quoteRequestId) return; }
+    updateCheckout();
+  }
   const paymentMethod = form.elements.paymentMethod;
   const isCod = () => paymentMethod?.value === "cod";
   const deliveryCharge = (amount, qty) =>
@@ -2667,13 +2690,14 @@ ${inStock ? `<script>
   function updateCheckout() {
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
-    subtotal.value = quantity.validity.valid ? formatPrice.format(amount) : "—";
-    shipping.value = quantity.validity.valid ? (charge ? formatPrice.format(charge) : "Free") : "—";
-    total.value = quantity.validity.valid ? formatPrice.format(amount + charge) : "—";
-    payment.hidden = !quantity.validity.valid || isCod();
+    const priceReady = !!verifiedQuote;
+    subtotal.value = quantity.validity.valid && priceReady ? formatPrice.format(amount) : "Verifying price…";
+    shipping.value = quantity.validity.valid && priceReady ? (charge ? formatPrice.format(charge) : "Free") : "—";
+    total.value = quantity.validity.valid && priceReady ? formatPrice.format(amount + charge) : "—";
+    payment.hidden = !quantity.validity.valid || !priceReady || isCod();
     form.elements.reference.closest("label").hidden = isCod();
-    confirmPayment.disabled = !quantity.validity.valid;
-    confirmPayment.textContent = isCod() ? "Request COD on WhatsApp" : "Confirm payment on WhatsApp";
+    confirmPayment.disabled = !quantity.validity.valid || !priceReady;
+    confirmPayment.textContent = isCod() ? "Request COD verification on WhatsApp" : "Send payment details for verification";
     browserLink.hidden = payment.hidden || !isAndroid || browserCheckout;
     if (payment.hidden) return;
 
@@ -2708,9 +2732,9 @@ ${inStock ? `<script>
     const qty = Number(quantity.value) || 1;
     trackGa('begin_checkout', {currency:'INR',value:gaItem.price*qty+deliveryCharge(gaItem.price*qty, qty),items:[{...gaItem,quantity:qty}]});
   });
-  quantity.addEventListener("input", updateCheckout);
+  quantity.addEventListener("input", verifyProductPrice);
   paymentMethod?.addEventListener("change", updateCheckout);
-  updateCheckout();
+  verifyProductPrice();
 
   const pinInput = form.elements.pincode;
   const pinStatus = document.getElementById("delivery-pin-status");
@@ -2758,25 +2782,43 @@ ${inStock ? `<script>
   pinInput.addEventListener("input", checkDeliveryPin);
   if (pinInput.value) checkDeliveryPin();
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     for (const field of [form.elements.customerName, form.elements.address]) {
       field.value = field.value.trim();
     }
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || !verifiedQuote || verifiedQuote.items[0].quantity !== quantity.valueAsNumber) return;
+    const quoteAtSubmit = verifiedQuote;
+    if (!quoteAtSubmit.signedQuote) return;
+    try {
+      const response = await fetch("/api/verify-checkout-quote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signedQuote: quoteAtSubmit.signedQuote }),
+        signal: AbortSignal.timeout(10000)
+      });
+      const check = await response.json();
+      if (!response.ok || check.valid !== true || check.subtotal !== quoteAtSubmit.subtotal ||
+          quoteAtSubmit !== verifiedQuote || quoteAtSubmit.items[0].quantity !== quantity.valueAsNumber) throw new Error("Invalid quote");
+    } catch {
+      alert("Price quote expired or failed verification. Please refresh the price and try again. Do not pay yet.");
+      verifyProductPrice();
+      return;
+    }
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
     const message = [
-      isCod() ? "Hello Awin Enterprises, please confirm my cash on delivery order." : "Hello Awin Enterprises, please verify my UPI payment and confirm my order.",
+      isCod() ? "Hello Awin Enterprises, please review my COD request (not yet accepted)." : "Hello Awin Enterprises, I am sharing my claimed UPI payment for manual bank verification (not yet confirmed).",
+      "Quote ID (not payment confirmation): " + JSON.parse(quoteAtSubmit.signedQuote.payload).quoteId,
       "Product: " + form.dataset.product + " (" + form.dataset.pack + ")",
       "Quantity: " + quantity.value,
       "Product subtotal: " + formatPrice.format(amount),
       "Delivery: " + (charge ? formatPrice.format(charge) : "Free"),
       "Total: " + formatPrice.format(amount + charge),
       "Delivery pincode: " + form.elements.pincode.value,
-      ...(isCod() ? ["Payment method: Cash on delivery"] : ["UPI transaction reference: " + (form.elements.reference.value.trim() || "I will share the receipt.")]),
+      ...(isCod() ? ["Payment method: Cash on delivery"] : ["UPI reference (unverified): " + (form.elements.reference.value.trim() || "I will share the receipt.")]),
       "Customer name: " + form.elements.customerName.value.trim(),
-      "Delivery address: " + form.elements.address.value.trim()
+      "Delivery address: " + form.elements.address.value.trim(),
+       "STATUS: PAYMENT NOT VERIFIED; ORDER NOT ACCEPTED. Awin will verify actual bank credit and payable amount before confirmation."
     ].join("\\n");
     trackGa('whatsapp_order_inquiry', {currency:'INR',value:amount+charge,items:[{...gaItem,quantity:Number(quantity.value)}]});
     window.location.assign("https://wa.me/" + form.dataset.whatsapp + "?text=" + encodeURIComponent(message));

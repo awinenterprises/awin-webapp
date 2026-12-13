@@ -552,26 +552,37 @@
       return entries.length === 1 && Number(entries[0][0]) === 205 && entries[0][1] === 1;
     }
 
-    function openCheckoutModal() {
-      if (isPapayaOfferCart()) {
-        window.location.assign("/products/papaya-face-wash-120ml#checkout");
-        return;
-      }
-      let subtotal = 0;
-      let orderItems = [];
-      for (const [idStr, qty] of Object.entries(cart)) {
-        const item = products.find(p => p.id === parseInt(idStr));
-        if (item) {
-          subtotal += item.price * qty;
-          orderItems.push(`• ${item.name} (${item.pack}) x ${qty} = ₹${item.price * qty}`);
+    async function openCheckoutModal() {
+      // Never accept browser-side prices as an authoritative order quote.
+      // A failed or unavailable quote blocks payment rather than falling back.
+      activeCheckoutPayload = null;
+      const items = Object.entries(cart).map(([id, quantity]) => ({ id: Number(id), quantity }));
+      if (!items.length) return;
+      const errorEl = document.getElementById("checkoutFormError");
+      try {
+        const response = await fetch("/api/checkout-quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error("Price verification unavailable");
+        const quote = await response.json();
+        if (!quote.priceVerified || !Number.isSafeInteger(quote.subtotal) || quote.subtotal <= 0 ||
+            !Array.isArray(quote.items) || quote.items.length !== items.length) throw new Error("Invalid price quote");
+        // Prevent stale asynchronous quotes after the cart changes.
+        if (JSON.stringify(items) !== JSON.stringify(Object.entries(cart).map(([id, quantity]) => ({ id: Number(id), quantity })))) {
+          throw new Error("Cart changed during verification");
         }
+        const orderItems = quote.items.map(item => `• ${item.name} (${item.pack}) x ${item.quantity} = ₹${item.lineTotal}`);
+        activeCheckoutPayload = { type: "cart", subtotal: quote.subtotal, itemsText: orderItems.join("\n"), priceVerified: true, signedQuote: quote.signedQuote };
+        trackAwinEvent('begin_checkout',{currency:'INR',value:quote.subtotal,items:awinCartGaItems()});
+        setupCheckoutView(quote.subtotal);
+        document.getElementById("cartModal").classList.add("hidden");
+        document.getElementById("checkoutModal").classList.remove("hidden");
+      } catch (error) {
+        alert("We could not verify current product prices. Please try again later or contact us on WhatsApp. Do not pay until prices are confirmed.");
       }
-      if (subtotal <= 0) return;
-      activeCheckoutPayload = { type: "cart", subtotal, itemsText: orderItems.join("\n") };
-      trackAwinEvent('begin_checkout',{currency:'INR',value:subtotal,items:awinCartGaItems()});
-      setupCheckoutView(subtotal);
-      document.getElementById("cartModal").classList.add("hidden");
-      document.getElementById("checkoutModal").classList.remove("hidden");
     }
 
     const checkoutDeliveryForm = document.getElementById("checkoutDeliveryForm");
@@ -681,8 +692,22 @@
       activeCheckoutPayload = null;
     }
 
-    function submitToWhatsApp(isPaid) {
-      if (!activeCheckoutPayload) return;
+    async function submitToWhatsApp(isPaid) {
+      const checkout = activeCheckoutPayload;
+      if (!checkout || checkout.priceVerified !== true || !checkout.signedQuote) return;
+      try {
+        const response = await fetch("/api/verify-checkout-quote", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ signedQuote: checkout.signedQuote }),
+          signal: AbortSignal.timeout(10000)
+        });
+        const result = await response.json();
+        if (!response.ok || result.valid !== true || result.subtotal !== checkout.subtotal ||
+            result.currency !== "INR" || checkout !== activeCheckoutPayload) throw new Error("Quote verification failed");
+      } catch {
+        alert("Price verification expired or failed. Please reopen checkout and do not pay until the price is verified.");
+        return;
+      }
       const name = document.getElementById("custName").value.trim();
       const phone = document.getElementById("custPhone").value.trim();
       const address = document.getElementById("custAddress").value.trim();
@@ -706,6 +731,7 @@
 
       let msg = `*NEW ORDER / INQUIRY - AWIN ENTERPRISES*\n\n`;
       msg += `*Payment Status:* ${paymentStatusText}\n`;
+      msg += `*Quote ID (not payment confirmation):* ${JSON.parse(checkout.signedQuote.payload).quoteId}\n`;
       const subtotal = activeCheckoutPayload.subtotal;
       const shipping = delivery?.fee;
       msg += "*Product subtotal:* ₹" + subtotal + "\n";
