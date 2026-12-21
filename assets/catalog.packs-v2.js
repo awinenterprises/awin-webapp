@@ -547,8 +547,8 @@
       if(countEl) countEl.innerText = totalItems;
       if(subtotalEl) subtotalEl.innerText = `₹${subtotal}`;
       const papayaOffer = isPapayaOfferCart();
-      document.getElementById("cartShipping").innerText = papayaOffer ? "Free prepaid · ₹50 COD" : subtotal >= 1000 ? "Free" : subtotal > 0 ? "Calculated at checkout" : "₹0";
-      document.getElementById("cartTotal").innerText = papayaOffer ? `₹${subtotal} prepaid · ₹${subtotal + 50} COD` : subtotal > 0 && subtotal < 1000 ? "Calculated at checkout" : `₹${subtotal}`;
+      document.getElementById("cartShipping").innerText = papayaOffer ? "Free prepaid · ₹50 COD" : subtotal >= 500 ? "Free" : subtotal > 0 ? "Calculated at checkout" : "₹0";
+      document.getElementById("cartTotal").innerText = papayaOffer ? `₹${subtotal} prepaid · ₹${subtotal + 50} COD` : subtotal > 0 && subtotal < 500 ? "Calculated at checkout" : `₹${subtotal}`;
       if(checkoutBtn) checkoutBtn.disabled = totalItems === 0;
 
       if (floatingBar) {
@@ -611,9 +611,9 @@
     const checkoutDeliveryStatus = document.getElementById("checkoutDeliveryStatus");
 
     function setupCheckoutView(subtotal) {
-      activeCheckoutPayload.delivery = subtotal >= 1000 ? { fee: 0 } : null;
+      activeCheckoutPayload.delivery = subtotal >= 500 ? { fee: 0 } : null;
       checkoutDeliveryForm.reset();
-      checkoutDeliveryForm.hidden = subtotal >= 1000;
+      checkoutDeliveryForm.hidden = subtotal >= 500;
       checkoutDeliveryStatus.textContent = "";
       document.getElementById("checkoutFormError").classList.add("hidden");
       renderCheckoutPayment();
@@ -654,7 +654,7 @@
     }
 
     checkoutPin.addEventListener("input", () => {
-      if (!activeCheckoutPayload || activeCheckoutPayload.subtotal >= 1000) return;
+      if (!activeCheckoutPayload || activeCheckoutPayload.subtotal >= 500) return;
       activeCheckoutPayload.deliveryRequest = null;
       activeCheckoutPayload.delivery = null;
       checkoutDeliveryStatus.textContent = "";
@@ -665,7 +665,7 @@
       event.preventDefault();
       const checkout = activeCheckoutPayload;
       const pin = checkoutPin.value.trim();
-      if (!checkout || checkout.subtotal >= 1000 || !/^[1-9][0-9]{5}$/.test(pin)) return;
+      if (!checkout || checkout.subtotal >= 500 || !/^[1-9][0-9]{5}$/.test(pin)) return;
       const request = Symbol();
       checkout.deliveryRequest = request;
       checkout.delivery = null;
