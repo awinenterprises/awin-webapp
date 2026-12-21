@@ -2418,9 +2418,9 @@ export async function onRequest({ params, request }) {
   const inStock = product.inStock ?? true;
   const papayaOffer = product.slug === "papaya-face-wash-120ml";
   const shippingNote = papayaOffer
-    ? "Free delivery across India on one Papaya Face Wash 120 ml pack ordered on its own and paid by UPI. Standard shipping is ₹50 below ₹1,000 and free from ₹1,000."
-    : "Delivery across India costs a flat ₹50 on orders below ₹1,000 and is free on orders of ₹1,000 or more.";
-  const initialShipping = papayaOffer || product.price >= 1000 ? 0 : 50;
+    ? "Free delivery across India on one Papaya Face Wash 120 ml pack ordered on its own and paid by UPI. Standard shipping is ₹50 below ₹500 and free from ₹500."
+    : "Delivery across India costs ₹50 on orders below ₹500 and is free on orders of ₹500 or more.";
+  const initialShipping = papayaOffer || product.price >= 500 ? 0 : 50;
   const qrQuantity = new URL(request.url).searchParams.get("upi-qr");
   if (qrQuantity !== null) {
     if (!inStock || !/^[1-9][0-9]?$/.test(qrQuantity)) {
@@ -2428,7 +2428,7 @@ export async function onRequest({ params, request }) {
     }
     const quantity = Number(qrQuantity);
     const subtotal = product.price * quantity;
-    const shipping = subtotal >= 1000 || (papayaOffer && quantity === 1) ? 0 : 50;
+    const shipping = subtotal >= 500 || (papayaOffer && quantity === 1) ? 0 : 50;
     const upi = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE)}&am=${(subtotal + shipping).toFixed(2)}&cu=INR`;
     const qr = qrcode(0, "M");
     qr.addData(upi);
@@ -2649,7 +2649,7 @@ ${inStock ? `<script>
   const paymentMethod = form.elements.paymentMethod;
   const isCod = () => paymentMethod?.value === "cod";
   const deliveryCharge = (amount, qty) =>
-    amount >= 1000 || (form.dataset.papayaOffer === "true" && qty === 1 && !isCod()) ? 0 : 50;
+    amount >= 500 || (form.dataset.papayaOffer === "true" && qty === 1 && !isCod()) ? 0 : 50;
 
   const payment = document.getElementById("upi-payment");
   const qr = document.getElementById("upi-qr");
