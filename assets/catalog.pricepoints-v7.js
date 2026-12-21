@@ -161,7 +161,7 @@
       { id: 121, slug: "herbal-shaving-cream", name: "Herbal Shaving Cream", pack: "90 gm", mrp: 90, price: 90, cat: "Hair & Grooming", desc: "Cool & Smooth Shave", img: "https://shop.altosindia.net/storagecache/product_image/250015143-9a6dddd1-e621-4c4d-a99b-2d435efb4d72.jpeg" },
       { id: 122, slug: "oremol-natural-black-hair", name: "Oremol Natural Black Hair", pack: "100 ml", mrp: 100, price: 99, cat: "Hair & Grooming", desc: "Gives Naturally Black Hair", img: "https://shop.altosindia.net/storagecache/product_image/233352321-d029a7e8-6b6d-4dba-8dfa-993aad8de952.jpeg" },
       { id: 123, slug: "zordan-black-hill-body-deodorant", name: "Zordan Black Hill Body Deodorant", pack: "150 ml", mrp: 199, price: 199, cat: "Hair & Grooming", desc: "Bold Black Hill Fragrance", img: "https://shop.altosindia.net/storagecache/product_image/253400216-272270d1-1938-4950-b54d-7b78fdfe48a7.jpeg" },
-      { id: 124, slug: "zordan-eau-de-perfume-black-velvet", name: "Zordan Eau De Perfume (Black Velvet)", pack: "50 ml", mrp: 555, price: 399, cat: "Hair & Grooming", desc: "Long-Lasting Freshness", img: "https://shop.altosindia.net/storagecache/product_image/254937895-1830388b-6be7-4762-9c02-edcf81ea3c28.jpeg" },
+      { id: 124, slug: "zordan-eau-de-perfume-black-velvet", name: "Zordan Eau De Perfume (Blue)", pack: "50 ml", mrp: 555, price: 399, cat: "Hair & Grooming", desc: "Long-Lasting Freshness", img: "https://shop.altosindia.net/storagecache/product_image/254937895-1830388b-6be7-4762-9c02-edcf81ea3c28.jpeg" },
       { id: 125, slug: "oredent-toothpaste-100g", name: "Oredent Toothpaste (100g)", pack: "100 gm", mrp: 130, price: 99, cat: "Home & Kitchen", desc: "Double Protection Formula", img: "https://shop.altosindia.net/storagecache/product_image/231809893-f2469fff-abb5-45f2-a3e4-80354d24dfb8.jpeg" },
       { id: 126, slug: "orefresh-gel", name: "Orefresh Gel", pack: "100 gm", mrp: 135, price: 135, cat: "Home & Kitchen", desc: "Instant Fresh Breath Gel", img: "https://shop.altosindia.net/storagecache/product_image/231736620-016cb5ab-c64e-44f7-9d90-030b0088fb50.jpeg" },
       { id: 127, slug: "antiseptic-hand-wash", name: "Antiseptic Hand Wash", pack: "250 ml", mrp: 97, price: 97, cat: "Home & Kitchen", desc: "Germ Protection & Cleanliness", img: "https://shop.altosindia.net/storagecache/product_image/241521574-45566806-2c87-4b00-9375-5384ca1b8a24.jpeg" },
@@ -228,8 +228,6 @@
       { id: 205, slug: "papaya-face-wash-120ml", name: "Papaya Face Wash (120 ml)", pack: "120 ml", mrp: 231, price: 199, cat: "Beauty & Skincare", desc: "A 120 ml Papaya and Aloe Vera facial cleanser.", img: "https://shop.altosindia.net/storagecache/product_image/230350314-66882881-e413-4ac5-ac76-a0ced8d0afda.jpeg" },
       { id: 211, slug: "papaya-face-wash-60ml", name: "Papaya Face Wash", pack: "60 ml", mrp: 99, price: 99, cat: "Beauty & Skincare", desc: "Papaya facial cleanser.", img: "https://shop.altosindia.net/storagecache/product_image/230350314-66882881-e413-4ac5-ac76-a0ced8d0afda.jpeg" },
       { id: 212, slug: "neem-face-wash-120ml", name: "Neem Face Wash", pack: "120 ml", mrp: 199, price: 199, cat: "Beauty & Skincare", desc: "Neem facial cleanser.", img: "https://shop.altosindia.net/storagecache/product_image/230158582-8c885360-656d-4e2f-9aa7-495aeac57d1c.jpeg" },
-      { id: 213, slug: "zordan-eau-de-perfume-blue", name: "Zordan Eau De Perfume (Blue)", pack: "50 ml", mrp: 399, price: 399, cat: "Hair & Grooming", desc: "Long-Lasting Freshness", img: "https://shop.altosindia.net/storagecache/product_image/254937895-1830388b-6be7-4762-9c02-edcf81ea3c28.jpeg" },
-      { id: 215, slug: "tulsi-power-haldi-kesar-drops-combo", name: "Tulsi Power & Haldi Kesar Drops Combo", pack: "Combo", mrp: 349, price: 349, cat: "Health & Wellness", desc: "Tulsi Power and Haldi Kesar Drops combo.", img: "https://shop.altosindia.net/storagecache/product_image/234440797-6e4c58e5-e7aa-4c12-97fa-26497c9bd321.jpeg" },
       { id: 216, slug: "vitalizer-hair-oil-aroma", name: "Vitalizer Hair Oil Aroma", pack: "Aroma", mrp: 349, price: 349, cat: "Hair & Grooming", desc: "Vitalizer hair oil aroma variant.", img: "https://shop.altosindia.net/storagecache/product_image/245839596-5206dc6b-9bad-49d1-9bcf-91420e3d53d9.jpeg" },
     ];
 
@@ -396,7 +394,7 @@
     }
 
     function productThumbnail(product) {
-      return [131, 211, 212].includes(product.id) ? product.img : `/images/product-thumbnails/${product.id}.webp`;
+      return [131, 211, 212, 216].includes(product.id) ? product.img : `/images/product-thumbnails/${product.id}.webp`;
     }
 
     const featuredProductIds = [
