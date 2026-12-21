@@ -412,6 +412,7 @@
       const isBeauty = category.includes("beauty") || /face wash|facewash|cream|toner|sunscreen|sun screen|spf|bleach|facial|scrub|lip balm|under eye|body lotion|moisturis|cleansing milk|face pack|sindoor|sindur/.test(name);
       const isHair = category.includes("hair") || /shampoo|conditioner|hair oil|hair serum|hair pack|hair fall|anti dandruff|vitalizer/.test(name);
       const isFaceWash = /face wash|facewash/.test(name);
+      const isLotion = /lotion|moisturising lotion|moisturizing lotion/.test(name);
       const isSpfOrToner = /toner|spf|sunscreen|sun screen/.test(name);
       const isConditioner = /conditioner/.test(name);
       const isShampoo = /shampoo/.test(name);
@@ -422,9 +423,10 @@
           return isBeauty ? 0 : 1;
         case 99:
           if (isFaceWash) return 0;
-          if (isBeauty) return 1;
-          if (isHair) return 2;
-          return 3;
+          if (isLotion) return 1;
+          if (isBeauty) return 2;
+          if (isHair) return 3;
+          return 4;
         case 149:
           if (isFaceWash) return 0;
           if (isSpfOrToner) return 1;
