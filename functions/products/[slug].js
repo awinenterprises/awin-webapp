@@ -1,5 +1,6 @@
 import qrcode from "../../assets/upi-qr.v1.js";
 import { products } from "../_shared/products.js";
+import { onRequestGet as getShadowfaxRate } from "../api/shadowfax-rate.js";
 const retiredCareKitSlugs = new Set(["anti-dandruff-care-kit","hair-fall-care-kit","anti-ageing-care-kit","blemish-care-kit","kids-immunity-pack","daily-essential-kit","kitchen-essentials-kit","home-cleaning-essentials-kit"]);
 
 const SITE = "https://awinenterprises.in";
@@ -2371,7 +2372,7 @@ const priorityProductMeta = {
   "ft-15-fruit-extract": ["FT-15 Multi-Berry Fruit Extract 500 ml", "FT-15 concentrated multi-berry fruit extract in a 500 ml bottle."]
 };
 
-export async function onRequest({ params, request }) {
+export async function onRequest({ params, request, env }) {
   if (retiredCareKitSlugs.has(params.slug)) {
     return new Response(null, { status: 302, headers: { Location: `/${new URL(request.url).search}` } });
   }
@@ -2418,9 +2419,9 @@ export async function onRequest({ params, request }) {
   const inStock = product.inStock ?? true;
   const papayaOffer = product.slug === "papaya-face-wash-120ml";
   const shippingNote = papayaOffer
-    ? "Free delivery across India on one Papaya Face Wash 120 ml pack ordered on its own and paid by UPI. Standard shipping is ₹50 below ₹500 and free from ₹500."
-    : "Delivery across India costs ₹50 on orders below ₹500 and is free on orders of ₹500 or more.";
-  const initialShipping = papayaOffer || product.price >= 500 ? 0 : 50;
+    ? "One Papaya Face Wash 120 ml pack has free prepaid delivery. Other orders below ₹500 have a PIN-based delivery fee; delivery is free from ₹500."
+    : "Orders below ₹500 have a PIN-based delivery fee. Delivery is free on orders of ₹500 or more.";
+  const initialShipping = papayaOffer || product.price >= 500 ? 0 : null;
   const qrQuantity = new URL(request.url).searchParams.get("upi-qr");
   if (qrQuantity !== null) {
     if (!inStock || !/^[1-9][0-9]?$/.test(qrQuantity)) {
@@ -2428,7 +2429,21 @@ export async function onRequest({ params, request }) {
     }
     const quantity = Number(qrQuantity);
     const subtotal = product.price * quantity;
-    const shipping = subtotal >= 500 || (papayaOffer && quantity === 1) ? 0 : 50;
+    let shipping = 0;
+    if (subtotal < 500 && !(papayaOffer && quantity === 1)) {
+      const pin = new URL(request.url).searchParams.get("pin") ?? "";
+      if (!/^[1-9][0-9]{5}$/.test(pin)) {
+        return new Response("A valid delivery PIN is required to calculate shipping.", { status: 400 });
+      }
+      const rateRequest = new Request(new URL("/api/shadowfax-rate?pincode=" + encodeURIComponent(pin), request.url));
+      const rateResponse = await getShadowfaxRate({ request: rateRequest, env });
+      const quote = await rateResponse.json().catch(() => ({}));
+      if (!rateResponse.ok || quote.available !== true || quote.destinationPincode !== pin ||
+          !Number.isSafeInteger(quote.deliveryFee) || quote.deliveryFee < 0) {
+        return new Response("Delivery fee could not be verified for this PIN.", { status: 400 });
+      }
+      shipping = quote.deliveryFee;
+    }
     const upi = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE)}&am=${(subtotal + shipping).toFixed(2)}&cu=INR`;
     const qr = qrcode(0, "M");
     qr.addData(upi);
@@ -2589,8 +2604,8 @@ ${inStock ? `
 <a id="delivery-pin-help" href="https://wa.me/${PHONE}" hidden>Ask Awin about delivery on WhatsApp</a>
 ${papayaOffer ? '<label>Payment method <select name="paymentMethod"><option value="prepaid">Prepaid UPI</option><option value="cod">Cash on delivery</option></select></label>' : ""}
 <p>Product subtotal <output id="order-subtotal" aria-live="polite">₹${product.price.toLocaleString("en-IN")}</output></p>
-<p>Delivery <output id="order-shipping" aria-live="polite">${initialShipping ? "₹50" : "Free"}</output></p>
-<p>Total <output id="order-total" aria-live="polite">₹${(product.price + initialShipping).toLocaleString("en-IN")}</output></p>
+<p>Delivery <output id="order-shipping" aria-live="polite">${initialShipping === null ? "Check PIN for fee" : initialShipping ? "₹50" : "Free"}</output></p>
+<p>Total <output id="order-total" aria-live="polite">${initialShipping === null ? "Check PIN for total" : "₹" + (product.price + initialShipping).toLocaleString("en-IN")}</output></p>
 <p class="muted">${shippingNote}</p>
 <div class="upi-payment" id="upi-payment" hidden>
 <h3>Pay via UPI</h3>
@@ -2648,8 +2663,13 @@ ${inStock ? `<script>
   const productSubtotal = () => Number(form.dataset.price) * quantity.valueAsNumber;
   const paymentMethod = form.elements.paymentMethod;
   const isCod = () => paymentMethod?.value === "cod";
-  const deliveryCharge = (amount, qty) =>
-    amount >= 500 || (form.dataset.papayaOffer === "true" && qty === 1 && !isCod()) ? 0 : 50;
+  const deliveryCharge = (amount, qty) => {
+    if (amount >= 500) return 0;
+    if (form.dataset.papayaOffer === "true" && qty === 1) return isCod() ? 50 : 0;
+    const fee = Number(form.dataset.deliveryFee);
+    return form.dataset.deliveryPin === form.elements.pincode.value.trim() &&
+      Number.isSafeInteger(fee) && fee >= 0 ? fee : null;
+  };
 
   const payment = document.getElementById("upi-payment");
   const qr = document.getElementById("upi-qr");
@@ -2670,11 +2690,11 @@ ${inStock ? `<script>
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
     subtotal.value = quantity.validity.valid ? formatPrice.format(amount) : "—";
-    shipping.value = quantity.validity.valid ? (charge ? formatPrice.format(charge) : "Free") : "—";
-    total.value = quantity.validity.valid ? formatPrice.format(amount + charge) : "—";
-    payment.hidden = !quantity.validity.valid || isCod();
+    shipping.value = quantity.validity.valid ? (charge === null ? "Check PIN for fee" : charge ? formatPrice.format(charge) : "Free") : "—";
+    total.value = quantity.validity.valid && charge !== null ? formatPrice.format(amount + charge) : "—";
+    payment.hidden = !quantity.validity.valid || isCod() || charge === null;
     form.elements.reference.closest("label").hidden = isCod();
-    confirmPayment.disabled = !quantity.validity.valid;
+    confirmPayment.disabled = !quantity.validity.valid || charge === null;
     confirmPayment.textContent = isCod() ? "Request COD on WhatsApp" : "Confirm payment on WhatsApp";
     browserLink.hidden = payment.hidden || !isAndroid || browserCheckout;
     if (payment.hidden) return;
@@ -2699,6 +2719,8 @@ ${inStock ? `<script>
       : upi;
     const qrUrl = new URL(currentPage.pathname, currentPage.origin);
     qrUrl.searchParams.set("upi-qr", String(quantity.valueAsNumber));
+    const deliveryPin = form.elements.pincode.value.trim();
+    if (deliveryPin) qrUrl.searchParams.set("pin", deliveryPin);
     if (qr.src !== qrUrl.href || (qr.complete && !qr.naturalWidth)) {
       qr.style.visibility = "hidden";
       qr.onload = () => { qr.style.visibility = "visible"; };
@@ -2723,28 +2745,46 @@ ${inStock ? `<script>
     pinRequest?.abort();
     const pin = pinInput.value.trim();
     pinHelp.hidden = true;
+    delete form.dataset.deliveryFee;
+    delete form.dataset.deliveryPin;
+    updateCheckout();
     if (!/^[1-9][0-9]{5}$/.test(pin)) {
-      pinStatus.textContent = "Enter a valid 6-digit PIN to check delivery coverage.";
+      pinStatus.textContent = "Enter a valid 6-digit PIN to check delivery coverage and fee.";
       return;
     }
 
     const request = new AbortController();
     pinRequest = request;
-    pinStatus.textContent = "Checking delivery coverage for PIN " + pin + "…";
+    const amount = productSubtotal();
+    const needsRate = amount < 500 && !(form.dataset.papayaOffer === "true" && quantity.valueAsNumber === 1);
+    pinStatus.textContent = (needsRate ? "Calculating delivery fee for PIN " : "Checking delivery coverage for PIN ") + pin + "…";
     try {
-      const response = await fetch("/api/shadowfax-rate?check=coverage&pincode=" + pin, {
+      const endpoint = needsRate
+        ? "/api/shadowfax-rate?pincode=" + pin
+        : "/api/shadowfax-rate?check=coverage&pincode=" + pin;
+      const response = await fetch(endpoint, {
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(10000)])
       });
       if (!response.ok) throw new Error("Carrier lookup failed");
       const quote = await response.json();
       if (request.signal.aborted) return;
       if (quote.available === true && quote.destinationPincode === pin) {
-        pinStatus.textContent = "Shadowfax covers PIN " + pin + " for standard delivery. Confirm COD with Awin on WhatsApp.";
+        if (needsRate) {
+          if (!Number.isSafeInteger(quote.deliveryFee) || quote.deliveryFee < 0) throw new Error("Invalid delivery fee");
+          form.dataset.deliveryFee = String(quote.deliveryFee);
+          form.dataset.deliveryPin = pin;
+          pinStatus.textContent = "Delivery to PIN " + pin + ": ₹" + quote.deliveryFee + ".";
+        } else {
+          pinStatus.textContent = "Shadowfax covers PIN " + pin + ". Delivery is free for this order.";
+        }
       } else if (quote.reason === "unknown_pin") {
         pinStatus.textContent = "PIN " + pin + " was not found. Check the PIN and try again.";
         return;
       } else if (quote.available === false) {
-        pinStatus.textContent = "Standard Shadowfax delivery is not listed for PIN " + pin + ". Ask Awin about other options before paying.";
+        pinStatus.textContent = needsRate
+          ? "Delivery fee is unavailable for PIN " + pin + ". Ask Awin for help before paying."
+          : "Standard Shadowfax delivery is not listed for PIN " + pin + ". Ask Awin about other options before paying.";
+        return;
       } else {
         throw new Error("Unexpected carrier response");
       }
@@ -2752,6 +2792,7 @@ ${inStock ? `<script>
       if (request.signal.aborted) return;
       pinStatus.textContent = "Could not check delivery right now. Ask Awin before paying.";
     }
+    updateCheckout();
     pinHelp.href = "https://wa.me/" + form.dataset.whatsapp + "?text=" +
       encodeURIComponent("Hello Awin, can you confirm delivery to PIN " + pin + " for " + form.dataset.product + "?");
     pinHelp.hidden = false;
@@ -2768,6 +2809,10 @@ ${inStock ? `<script>
     if (!form.reportValidity()) return;
     const amount = productSubtotal();
     const charge = deliveryCharge(amount, quantity.valueAsNumber);
+    if (charge === null) {
+      pinStatus.textContent = "Please check the delivery fee for your PIN before placing this order.";
+      return;
+    }
     const message = [
       isCod() ? "Hello Awin Enterprises, please confirm my cash on delivery order." : "Hello Awin Enterprises, please verify my UPI payment and confirm my order.",
       "Product: " + form.dataset.product + " (" + form.dataset.pack + ")",
