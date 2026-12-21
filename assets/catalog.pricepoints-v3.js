@@ -465,10 +465,6 @@
             </div>
             <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <div class="flex items-center gap-1 leading-none mb-0.5">
-                  <span class="text-[10px] text-slate-400 line-through">₹${p.mrp}</span>
-                  <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 rounded">10% OFF</span>
-                </div>
                 <span class="font-extrabold text-slate-900 text-sm">₹${p.price}</span>
               </div>
               <button onclick="addToCart(${p.id})" class="px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition active:scale-95 flex items-center gap-1 shadow-sm">
