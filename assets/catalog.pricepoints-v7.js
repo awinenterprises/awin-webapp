@@ -453,11 +453,18 @@
       }
     }
 
-    const compareCatalogueOrder = (a, b) =>
-      Number(Number(a.price) === Number(a.mrp)) - Number(Number(b.price) === Number(b.mrp)) ||
-      Number(a.price) - Number(b.price) ||
-      productPriorityWithinSlab(a) - productPriorityWithinSlab(b) ||
-      a.name.localeCompare(b.name);
+    const compareCatalogueOrder = (a, b) => {
+      const isUnslabbedFullMrp = (product) => {
+        const price = Number(product.price);
+        const mrp = Number(product.mrp);
+        const matchesPricePoint = price >= 49 && price % 50 === 49;
+        return price === mrp && !matchesPricePoint;
+      };
+      return Number(isUnslabbedFullMrp(a)) - Number(isUnslabbedFullMrp(b)) ||
+        Number(a.price) - Number(b.price) ||
+        productPriorityWithinSlab(a) - productPriorityWithinSlab(b) ||
+        a.name.localeCompare(b.name);
+    };
     const homepageProducts = [...catalogProducts].sort(compareCatalogueOrder);
 
     function renderProducts() {
