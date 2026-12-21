@@ -284,18 +284,21 @@
 
     function initCategories() {
       const container = document.getElementById("categoryContainer");
-      if(!container) return;
-      const categoryButtons = categories.map(cat => `
-        <button onclick="filterCategory('${cat}')" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat && selectedPricePoint === null ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-          ${cat}
-        </button>
-      `).join("");
-      const priceButtons = pricePointOptions.map(price => `
-        <button type="button" onclick="filterPricePoint(${price})" aria-pressed="${selectedPricePoint === price}" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${selectedPricePoint === price ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
-          ₹${price} Products
-        </button>
-      `).join("");
-      container.innerHTML = categoryButtons + priceButtons;
+      const priceContainer = document.getElementById("pricePointContainer");
+      if (container) {
+        container.innerHTML = categories.map(cat => `
+          <button onclick="filterCategory('${cat}')" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat && selectedPricePoint === null ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            ${cat}
+          </button>
+        `).join("");
+      }
+      if (priceContainer) {
+        priceContainer.innerHTML = pricePointOptions.map(price => `
+          <button type="button" onclick="filterPricePoint(${price})" aria-pressed="${selectedPricePoint === price}" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${selectedPricePoint === price ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+            ₹${price}
+          </button>
+        `).join("");
+      }
     }
 
     function filterCategory(cat) {
