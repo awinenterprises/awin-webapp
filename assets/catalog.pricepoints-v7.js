@@ -458,7 +458,16 @@
     }
 
     const compareCatalogueOrder = (a, b) => {
-      return Number(a.price) - Number(b.price) ||
+      const aPrice = Number(a.price);
+      const bPrice = Number(b.price);
+      const aFitsPriceSlab = aPrice >= 49 && aPrice % 50 === 49;
+      const bFitsPriceSlab = bPrice >= 49 && bPrice % 50 === 49;
+
+      // Keep products matching ₹49/₹99/₹149... price slabs first.
+      // Full-MRP prices that do not fit a slab stay together at the bottom.
+      if (aFitsPriceSlab !== bFitsPriceSlab) return aFitsPriceSlab ? -1 : 1;
+
+      return aPrice - bPrice ||
         productPriorityWithinSlab(a) - productPriorityWithinSlab(b) ||
         a.name.localeCompare(b.name);
     };
