@@ -65,13 +65,9 @@
           "orderValue": {
             "@type": "MonetaryAmount",
             "currency": "INR",
-            "maxValue": 999.99
+            "maxValue": 499.99
           },
-          "shippingRate": {
-            "@type": "MonetaryAmount",
-            "currency": "INR",
-            "value": 50
-          }
+          "description": "Delivery fee for orders below ₹500 is calculated after PIN-code check."
         },
         {
           "@type": "ShippingConditions",
@@ -82,7 +78,7 @@
           "orderValue": {
             "@type": "MonetaryAmount",
             "currency": "INR",
-            "minValue": 1000
+            "minValue": 500
           },
           "shippingRate": {
             "@type": "MonetaryAmount",
@@ -207,6 +203,10 @@
   <div class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 pb-2">
       <div id="categoryContainer" class="flex gap-2 overflow-x-auto hide-scrollbar py-1"></div>
+      <div class="mt-2 border-t border-slate-100 pt-2">
+        <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Shop by Price</div>
+        <div id="pricePointContainer" class="flex gap-2 overflow-x-auto hide-scrollbar py-1" aria-label="Filter products by price"></div>
+      </div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
   </div>
 
   <script defer src="/assets/upi-qr.v1.js"></script>
-  <script defer src="/assets/catalog.packs-v2.js"></script>
+  <script defer src="/assets/catalog.pricepoints-v6.js"></script>
   <script defer src="/assets/photo-search.v2.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
