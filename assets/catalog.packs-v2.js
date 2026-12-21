@@ -247,8 +247,9 @@
 
     const categories = ["Beauty & Skincare", "Hair & Grooming", "Home & Kitchen", "All", "Health & Wellness", "Powders & Nutrition", "Syrups & Juices", "Agri & Veterinary"];
     let selectedCategory = "All";
+    const pricePointOptions = [...new Set(products.map(p => Number(p.price)).filter(price => price >= 49 && price % 50 === 49))].sort((a, b) => a - b);
     const requestedPricePoint = Number(new URLSearchParams(window.location.search).get("price"));
-    let selectedPricePoint = [49, 99, 149].includes(requestedPricePoint) ? requestedPricePoint : null;
+    let selectedPricePoint = pricePointOptions.includes(requestedPricePoint) ? requestedPricePoint : null;
     const CART_KEY = "awin.shoppingCart";
     let cart = loadCart();
 
@@ -289,7 +290,7 @@
           ${cat}
         </button>
       `).join("");
-      const priceButtons = [49, 99, 149].map(price => `
+      const priceButtons = pricePointOptions.map(price => `
         <button type="button" onclick="filterPricePoint(${price})" aria-pressed="${selectedPricePoint === price}" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${selectedPricePoint === price ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
           ₹${price} Products
         </button>
@@ -308,7 +309,7 @@
     }
 
     function filterPricePoint(price) {
-      if (![49, 99, 149].includes(Number(price))) return;
+      if (!pricePointOptions.includes(Number(price))) return;
       selectedCategory = "All";
       selectedPricePoint = Number(price);
       const search = document.getElementById("searchInput");
