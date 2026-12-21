@@ -247,6 +247,9 @@
 
     const categories = ["Beauty & Skincare", "Hair & Grooming", "Home & Kitchen", "All", "Health & Wellness", "Powders & Nutrition", "Syrups & Juices", "Agri & Veterinary"];
     let selectedCategory = "All";
+    const pricePointOptions = [...new Set(products.map(p => Number(p.price)).filter(price => price >= 49 && price % 50 === 49))].sort((a, b) => a - b);
+    const requestedPricePoint = Number(new URLSearchParams(window.location.search).get("price"));
+    let selectedPricePoint = pricePointOptions.includes(requestedPricePoint) ? requestedPricePoint : null;
     const CART_KEY = "awin.shoppingCart";
     let cart = loadCart();
 
@@ -282,17 +285,42 @@
     function initCategories() {
       const container = document.getElementById("categoryContainer");
       if(!container) return;
-      container.innerHTML = categories.map(cat => `
-        <button onclick="filterCategory('${cat}')" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+      const categoryButtons = categories.map(cat => `
+        <button onclick="filterCategory('${cat}')" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat && selectedPricePoint === null ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
           ${cat}
         </button>
       `).join("");
+      const priceButtons = pricePointOptions.map(price => `
+        <button type="button" onclick="filterPricePoint(${price})" aria-pressed="${selectedPricePoint === price}" class="category-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${selectedPricePoint === price ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+          ₹${price} Products
+        </button>
+      `).join("");
+      container.innerHTML = categoryButtons + priceButtons;
     }
 
     function filterCategory(cat) {
       selectedCategory = cat;
+      selectedPricePoint = null;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("price");
+      window.history.replaceState({}, "", url);
       initCategories();
       renderProducts();
+    }
+
+    function filterPricePoint(price) {
+      if (!pricePointOptions.includes(Number(price))) return;
+      selectedCategory = "All";
+      selectedPricePoint = Number(price);
+      const search = document.getElementById("searchInput");
+      if (search) search.value = "";
+      const url = new URL(window.location.href);
+      url.searchParams.set("price", String(selectedPricePoint));
+      window.history.replaceState({}, "", url);
+      initCategories();
+      renderProducts();
+      const grid = document.getElementById("productGrid");
+      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function showToast(message) {
@@ -384,8 +412,8 @@
 
       const query = normalizeSearch(searchInput ? searchInput.value : "");
       document.getElementById("shopByConcern").hidden = Boolean(query);
-      const catalogue = !query && selectedCategory === "All" ? homepageProducts : catalogProducts;
-      const filtered = catalogue.filter(p => selectedCategory === "All" || p.cat === selectedCategory);
+      const catalogue = !query && selectedCategory === "All" && selectedPricePoint === null ? homepageProducts : catalogProducts;
+      const filtered = catalogue.filter(p => (selectedCategory === "All" || p.cat === selectedCategory) && (selectedPricePoint === null || Number(p.price) === selectedPricePoint));
       let visibleProducts = filtered;
       if (query) {
         const words = query.split(" ");
