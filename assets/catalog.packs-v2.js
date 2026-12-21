@@ -456,6 +456,36 @@
     function awinGaItem(p, qty = 1) { return {item_id:String(p.id),item_name:p.name,price:Number(p.price),quantity:qty}; }
     function awinCartGaItems() { return Object.entries(cart).flatMap(([id,qty]) => { const p=products.find(x=>x.id===Number(id));return p?[awinGaItem(p,qty)]:[]; }); }
 
+    // Approved pair offers apply only when both component products are in the cart.
+    const approvedCartCombos = [
+      { ids: [91, 169], name: "Rose Water + Zordan Footcare Cream", price: 149 },
+      { ids: [127, 176], name: "Antiseptic Hand Wash + Hand Wash (250 ml)", price: 149 },
+      { ids: [136, 135], name: "Masala Combo: Red Chilli + Turmeric", price: 129 }
+    ];
+
+    function getCartPricing() {
+      let subtotal = Object.entries(cart).reduce((sum, [id, qty]) => {
+        const item = products.find(p => p.id === Number(id));
+        return sum + (item ? item.price * qty : 0);
+      }, 0);
+      let comboDiscount = 0;
+      const appliedCombos = [];
+      for (const combo of approvedCartCombos) {
+        const first = products.find(p => p.id === combo.ids[0]);
+        const second = products.find(p => p.id === combo.ids[1]);
+        if (!first || !second) continue;
+        const quantity = Math.min(cart[first.id] || 0, cart[second.id] || 0);
+        const savingPerCombo = Math.max(0, first.price + second.price - combo.price);
+        if (quantity > 0 && savingPerCombo > 0) {
+          const saving = savingPerCombo * quantity;
+          subtotal -= saving;
+          comboDiscount += saving;
+          appliedCombos.push({ name: combo.name, quantity, price: combo.price, discount: saving });
+        }
+      }
+      return { subtotal, comboDiscount, appliedCombos };
+    }
+
     function addToCart(productId) {
       if (!products.some(p => p.id === productId)) return;
       const added = products.find(p=>p.id===productId);
@@ -507,6 +537,13 @@
         `;
       }
 
+      const cartPricing = getCartPricing();
+      subtotal = cartPricing.subtotal;
+      if (cartPricing.appliedCombos.length) {
+        html += `<div class="rounded-lg border border-emerald-100 bg-emerald-50 p-2 text-[11px] text-emerald-800 space-y-1">` +
+          cartPricing.appliedCombos.map(combo => `<div><strong>${combo.name}</strong> × ${combo.quantity}: combo price ₹${combo.price * combo.quantity} · saved ₹${combo.discount}</div>`).join("") +
+          `</div>`;
+      }
       if(countEl) countEl.innerText = totalItems;
       if(subtotalEl) subtotalEl.innerText = `₹${subtotal}`;
       const papayaOffer = isPapayaOfferCart();
@@ -553,8 +590,16 @@
           orderItems.push(`• ${item.name} (${item.pack}) x ${qty} = ₹${item.price * qty}`);
         }
       }
+      const cartPricing = getCartPricing();
+      subtotal = cartPricing.subtotal;
+      if (cartPricing.appliedCombos.length) {
+        orderItems.push("Combo offers applied:");
+        for (const combo of cartPricing.appliedCombos) {
+          orderItems.push(`• ${combo.name} × ${combo.quantity}: combo price ₹${combo.price * combo.quantity} (saved ₹${combo.discount})`);
+        }
+      }
       if (subtotal <= 0) return;
-      activeCheckoutPayload = { type: "cart", subtotal, itemsText: orderItems.join("\n") };
+      activeCheckoutPayload = { type: "cart", subtotal, comboDiscount: cartPricing.comboDiscount, itemsText: orderItems.join("\n") };
       trackAwinEvent('begin_checkout',{currency:'INR',value:subtotal,items:awinCartGaItems()});
       setupCheckoutView(subtotal);
       document.getElementById("cartModal").classList.add("hidden");
