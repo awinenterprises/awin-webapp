@@ -229,6 +229,7 @@
       { id: 211, slug: "papaya-face-wash-60ml", name: "Papaya Face Wash", pack: "60 ml", mrp: 99, price: 99, cat: "Beauty & Skincare", desc: "Papaya facial cleanser.", img: "https://shop.altosindia.net/storagecache/product_image/230350314-66882881-e413-4ac5-ac76-a0ced8d0afda.jpeg" },
       { id: 212, slug: "neem-face-wash-120ml", name: "Neem Face Wash", pack: "120 ml", mrp: 199, price: 199, cat: "Beauty & Skincare", desc: "Neem facial cleanser.", img: "https://shop.altosindia.net/storagecache/product_image/230158582-8c885360-656d-4e2f-9aa7-495aeac57d1c.jpeg" },
       { id: 216, slug: "vitalizer-hair-oil-aroma", name: "Vitalizer Hair Oil Aroma", pack: "Aroma", mrp: 349, price: 349, cat: "Hair & Grooming", desc: "Vitalizer hair oil aroma variant.", img: "https://shop.altosindia.net/storagecache/product_image/245839596-5206dc6b-9bad-49d1-9bcf-91420e3d53d9.jpeg" },
+      { id: 217, slug: "oreslim-shake-kulfi-flavour", name: "Oreslim Shake (Kulfi Flavour)", pack: "500 g", mrp: 1299, price: 1299, cat: "Health & Wellness", desc: "Kulfi-flavoured meal replacement shake with protein, dietary fibre and 21 vitamins and minerals.", img: "https://shop.altosindia.net/storagecache/product_image/260229568-0f8483c8-d824-4a97-8603-5942033fe75d.jpeg" },
     ];
 
     products.sort((a, b) => {
