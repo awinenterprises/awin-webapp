@@ -200,6 +200,12 @@ const manufacturerImages = {
   "hena-hair-pack": "https://shop.altosindia.net/storagecache/product_image/233227998-adc40d2d-1074-4aca-a3b7-52ea97a9affb.jpeg",
   "onion-shampoo": "https://shop.altosindia.net/storagecache/product_image/255546805-5e0ce0e2-49af-4ca3-aa78-f69bc8b77b99.jpeg",
   "hair-serum": "https://shop.altosindia.net/storagecache/product_image/233517819-d81f64d1-c16c-42b4-87e2-8408dc648e24.jpeg",
+  "hair-shine-serum": "https://shop.altosindia.net/storagecache/product_image/233517819-d81f64d1-c16c-42b4-87e2-8408dc648e24.jpeg",
+  "zordan-eau-de-perfume-black-velvet": "https://shop.altosindia.net/storagecache/product_image/254937895-1830388b-6be7-4762-9c02-edcf81ea3c28.jpeg",
+  "vitalizer-hair-oil-aroma": "https://shop.altosindia.net/storagecache/product_image/245839596-5206dc6b-9bad-49d1-9bcf-91420e3d53d9.jpeg",
+  "oreslim-shake-kulfi-flavour": "https://shop.altosindia.net/storagecache/product_image/260229568-0f8483c8-d824-4a97-8603-5942033fe75d.jpeg",
+  "papaya-face-wash-60ml": "https://shop.altosindia.net/storagecache/product_image/230350314-66882881-e413-4ac5-ac76-a0ced8d0afda.jpeg",
+  "neem-face-wash-120ml": "https://shop.altosindia.net/storagecache/product_image/230158582-8c885360-656d-4e2f-9aa7-495aeac57d1c.jpeg",
   "long-hair-shampoo": "https://shop.altosindia.net/storagecache/product_image/231631435-0a2d4e42-2dce-4679-a1d4-280b1a1d923b.jpeg",
   "kesar-soap": "https://shop.altosindia.net/storagecache/product_image/232249129-ab31862c-ceb2-4190-96ad-463df4ffd567.jpeg",
   "oredent-toothpaste-100g": "https://shop.altosindia.net/storagecache/product_image/231809893-f2469fff-abb5-45f2-a3e4-80354d24dfb8.jpeg",
@@ -2380,7 +2386,9 @@ export async function onRequest({ params, request, env }) {
     "face-wash-charcoal": "charcoal-face-wash",
     "face-pack-beauty": "beauty-face-pack",
     "ubtan-face-wash": "face-wash-ubtan",
-    "face-wash-skin-glow": "skin-glow-face-wash"
+    "face-wash-skin-glow": "skin-glow-face-wash",
+    "hair-serum": "hair-shine-serum",
+    "perfume-blueflash-or-black-velvet": "zordan-eau-de-perfume-black-velvet"
   };
   if (Object.hasOwn(duplicateProductTargets, params.slug)) {
     const target = duplicateProductTargets[params.slug];
@@ -2392,8 +2400,8 @@ export async function onRequest({ params, request, env }) {
   if (params.slug === "face-wash-gold") {
     return new Response(null, { status: 301, headers: { Location: "/products/gold-face-wash" } });
   }
-  if (params.slug === "papaya-face-wash-60ml" || params.slug === "face-wash-papaya") {
-    return new Response(null, { status: 301, headers: { Location: "/products/papaya-face-wash-120ml" } });
+  if (params.slug === "face-wash-papaya") {
+    return new Response(null, { status: 301, headers: { Location: "/products/papaya-face-wash-60ml" } });
   }
   if (params.slug === "deodorant-blue-hill-or-black-hill") {
     return new Response(null, { status: 301, headers: { Location: "/products/zordan-black-hill-body-deodorant" } });
