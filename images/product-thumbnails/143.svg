@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="700" viewBox="0 0 700 700">
+  <title>Oregon-80</title>
+  <rect width="700" height="700" fill="#ffffff"/>
+  <defs><filter id="bgTone" color-interpolation-filters="sRGB">
+    <feComponentTransfer>
+      <feFuncR type="linear" slope="1.15" intercept="-0.035"/>
+      <feFuncG type="linear" slope="1.15" intercept="-0.035"/>
+      <feFuncB type="linear" slope="1.15" intercept="-0.035"/>
+    </feComponentTransfer>
+  </filter></defs>
+  <image x="0" y="0" width="700" height="700" preserveAspectRatio="xMidYMid meet" xlink:href="https://altosindia.net/public/product/v1-agriculture-aid/oregon-80.jpg" filter="url(#bgTone)"/>
+</svg>
