@@ -2422,7 +2422,9 @@ export async function onRequest({ params, request, env }) {
     : image;
   const thumbnail = (item) => item.slug === "glass-cleaner"
     ? "/images/altos/glass-cleaner-optimized.webp"
-    : `/images/product-thumbnails/${item.id}.webp`;
+    : item.slug === "oreslim-shake-kulfi-flavour"
+      ? manufacturerImages[item.slug]
+      : `/images/product-thumbnails/${item.id}.webp`;
   const url = `${SITE}/products/${product.slug}`;
   const inStock = product.inStock ?? true;
   const papayaOffer = product.slug === "papaya-face-wash-120ml";
