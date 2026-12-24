@@ -395,7 +395,7 @@
     }
 
     function productThumbnail(product) {
-      return [95, 142, 143, 163, 172].includes(product.id) ? `/images/product-thumbnails/${product.id}.svg` : ([131, 211, 212, 216, 217].includes(product.id) ? product.img : `/images/product-thumbnails/${product.id}.webp`);
+      return [95, 142, 143, 163, 172, 131, 211, 212, 216, 217].includes(product.id) ? product.img : `/images/product-thumbnails/${product.id}.webp`;
     }
 
     const featuredProductIds = [
