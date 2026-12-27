@@ -1,6 +1,6 @@
-"""Awin daily reel: product photo + original music -> Buffer (Facebook, Instagram, YouTube)."""
-import datetime as dt, io, json, math, os, pathlib, struct, subprocess, sys, urllib.request, wave
-from PIL import Image, ImageDraw, ImageFont
+"""Awin daily reel: talking product reel with AI voice -> Buffer (Facebook, Instagram, YouTube)."""
+import datetime as dt, io, json, math, os, pathlib, random, struct, subprocess, sys, urllib.request, wave
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 START = dt.date(2026, 12, 28)          # this day posts product #1 of the website order
 POST_HOUR = 19                         # 7 PM India time
@@ -37,29 +37,87 @@ def photo(src):
 def font(size):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
 
-def frame(p, path):
-    img = Image.new("RGB", (1080, 1920), "white")
-    d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, 1080, 210), fill="#0b1f4d")
-    d.text((540, 105), "AWIN ENTERPRISES", font=font(64), fill="#f5c542", anchor="mm")
-    pic = photo(p["img"]).convert("RGBA")
-    scale = min(960 / pic.width, 1100 / pic.height)
-    pic = pic.resize((int(pic.width * scale), int(pic.height * scale)), Image.LANCZOS)
-    img.paste(pic, ((1080 - pic.width) // 2, 250 + (1100 - pic.height) // 2), pic)
+VOICE = "hi-IN-SwaraNeural"          # Hindi female AI voice
+
+# Only general, safe lines: no health or cure claims.
+ABOUT = {
+    "Beauty & Skincare": "रोज़ की स्किन केयर के लिए",
+    "Hair & Grooming": "बालों और ग्रूमिंग की देखभाल के लिए",
+    "Home & Kitchen": "आपके घर की रोज़ की ज़रूरत के लिए",
+}
+
+def scenes(p):
+    """(voice line, big caption) for each part of the reel."""
+    about = ABOUT.get(p.get("cat"), "लेने से पहले पैक पर लिखी जानकारी पढ़िए")
+    return [
+        (f"सुनिए! आज मैं आपको दिखा रही हूँ, {p['name']}।", "आज का प्रोडक्ट"),
+        (f"यह है {about}। पैक साइज़ {p['pack']}।", p["pack"]),
+        (f"और कीमत सिर्फ़ {p['price']} रुपये।", f"{p['price']} रुपये"),
+        ("तो देर किस बात की? अभी ऑर्डर कीजिए, awinenterprises dot in पर, या हमें व्हाट्सएप कीजिए।", "अभी ऑर्डर करें"),
+    ]
+
+def speak(text, path):
+    subprocess.check_call([sys.executable, "-m", "edge_tts", "--voice", VOICE, "--rate=+8%",
+                           "--text", text, "--write-media", str(path)])
+
+def duration(path):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                          "-of", "csv=p=0", str(path)]))
+
+def font(size):
+    for f in ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+              "/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"):
+        if os.path.exists(f):
+            return ImageFont.truetype(f, size)
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
+
+def latin(size):
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
+
+def fit(d, text, make, size, width=940):
+    while size > 30 and d.textlength(text, font=make(size)) > width:
+        size -= 4
+    return make(size)
+
+def wrap(d, text, f, width=920):
     lines, line = [], ""
-    for word in p["name"].split():
+    for word in text.split():
         test = (line + " " + word).strip()
-        if d.textlength(test, font=font(60)) > 980 and line:
+        if d.textlength(test, font=f) > width and line:
             lines.append(line); line = word
         else:
             line = test
-    lines.append(line)
-    y = 1430
-    for t in lines[:3]:
-        d.text((540, y), t, font=font(60), fill="#111111", anchor="mm"); y += 76
-    d.text((540, y + 20), f'{p["pack"]}   |   \u20b9{p["price"]}', font=font(54), fill="#0b1f4d", anchor="mm")
-    d.rectangle((0, 1780, 1080, 1920), fill="#0b1f4d")
-    d.text((540, 1850), "awinenterprises.in  |  Ujjain", font=font(44), fill="white", anchor="mm")
+    return lines + [line]
+
+def trimmed(pic):
+    """Cut the empty white border so the product looks big."""
+    flat = Image.new("RGB", pic.size, "white")
+    flat.paste(pic, (0, 0), pic)
+    box = ImageChops.difference(flat, Image.new("RGB", pic.size, "white")).convert("L").point(lambda v: 255 if v > 18 else 0).getbbox()
+    return flat.crop(box) if box else flat
+
+def frame(p, pic, n, caption, path):
+    bg = ["#ffd9e2", "#d9ecff", "#fff0b8", "#dcf5dc"][n]
+    img = Image.new("RGB", (1080, 1920), bg)
+    d = ImageDraw.Draw(img)
+    d.text((540, 120), "AWIN ENTERPRISES", font=latin(52), fill="#0b1f4d", anchor="mm")
+    kind = latin if caption.isascii() else font
+    cap = fit(d, caption, kind, 104)
+    d.rounded_rectangle((40, 200, 1040, 390), 50, fill="#0b1f4d")
+    d.text((540, 295), caption, font=cap, fill="white", anchor="mm")
+    d.rounded_rectangle((60, 450, 1020, 1410), 60, fill="white")
+    scale = min(880 / pic.width, 880 / pic.height)
+    big = pic.resize((int(pic.width * scale), int(pic.height * scale)), Image.LANCZOS)
+    img.paste(big, ((1080 - big.width) // 2, 930 - big.height // 2))
+    y = 1475
+    for t in wrap(d, p["name"], latin(54))[:2]:
+        d.text((540, y), t, font=latin(54), fill="#111111", anchor="mm"); y += 68
+    if n == 3:
+        d.rounded_rectangle((90, 1615, 990, 1735), 60, fill="#128c3e")
+        d.text((540, 1675), "WhatsApp: 7828757646", font=latin(52), fill="white", anchor="mm")
+    else:
+        d.text((540, 1675), f"\u20b9{p['price']}", font=latin(100), fill="#c2185b", anchor="mm")
+    d.text((540, 1815), "awinenterprises.in  |  AI voice", font=latin(36), fill="#0b1f4d", anchor="mm")
     img.save(path)
 
 def music(path, day, seconds=12):
@@ -80,6 +138,16 @@ def music(path, day, seconds=12):
         add(root * 2 ** (chord[n % 4] / 12), n * beat, beat * 2, 0.22)
         if n % 8 == 0:
             add(root / 2 * 2 ** (chord[0] / 12), n * beat, beat * 8, 0.25)
+    noise = random.Random(day)
+    for n in range(int(seconds / beat)):
+        start = int(n * beat * rate)
+        for i in range(int(0.12 * rate)):
+            if start + i >= len(buf): break
+            t = i / rate
+            if n % 2 == 0:                      # kick drum
+                buf[start + i] += 0.5 * math.exp(-30 * t) * math.sin(2 * math.pi * (55 + 60 * math.exp(-40 * t)) * t)
+            else:                               # shaker
+                buf[start + i] += 0.12 * math.exp(-45 * t) * (noise.random() * 2 - 1)
     fade = rate
     for i in range(fade):
         buf[-1 - i] *= i / fade
@@ -89,11 +157,29 @@ def music(path, day, seconds=12):
 
 def make_video(p, day, date):
     OUT.mkdir(exist_ok=True)
-    png, wav, mp4 = OUT / "frame.png", OUT / "music.wav", OUT / f"reel-{date}.mp4"
-    frame(p, png); music(wav, day)
-    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(png),
-        "-i", str(wav), "-t", "12", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-        "-movflags", "+faststart", str(mp4)])
+    pic = trimmed(photo(p["img"]).convert("RGBA"))
+    parts = []
+    for n, (line, caption) in enumerate(scenes(p)):
+        png, mp3, part = OUT / f"s{n}.png", OUT / f"s{n}.mp3", OUT / f"s{n}.mp4"
+        frame(p, pic, n, caption, png); speak(line, mp3)
+        t = duration(mp3) + 0.35
+        frames = int(t * 30) + 1
+        zoom = f"min(1+0.0009*on,1.09)" if n % 2 == 0 else f"max(1.09-0.0009*on,1)"
+        subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", str(png), "-i", str(mp3),
+            "-filter_complex", f"[0:v]scale=2160:3840,zoompan=z='{zoom}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps=30[v];[1:a]aresample=44100,apad[a]",
+            "-map", "[v]", "-map", "[a]", "-t", f"{t:.2f}", "-c:v", "libx264", "-preset", "veryfast",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", str(part)])
+        parts.append(part)
+    listing = OUT / "parts.txt"
+    listing.write_text("".join(f"file '{x.name}'\n" for x in parts))
+    joined, wav, mp4 = OUT / "joined.mp4", OUT / "music.wav", OUT / f"reel-{date}.mp4"
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(joined)])
+    music(wav, day, int(duration(joined)) + 1)
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", str(joined), "-i", str(wav),
+        "-filter_complex", "[1:a]volume=0.22[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(mp4)])
+    for x in parts + [joined]:
+        x.unlink()
     return mp4
 
 def git(*a, cwd):
@@ -136,7 +222,16 @@ MUTATION = """mutation($input: CreatePostInput!) { createPost(input: $input) {
   ... on PostActionSuccess { post { id dueAt } }
   ... on MutationError { message } } }"""
 
+def install_voice():
+    if os.environ.get("GITHUB_ACTIONS") and not os.path.exists("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"):
+        subprocess.check_call(["sudo", "apt-get", "install", "-y", "-qq", "fonts-noto-core"])
+    try:
+        import edge_tts  # noqa: F401
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--user", "--break-system-packages", "edge-tts==7.4.0"])
+
 def main():
+    install_voice()
     mode = os.environ.get("MODE", "preview")
     now = dt.datetime.now(IST)
     date = max(now.date(), START)
