@@ -1,0 +1,40 @@
+name: Daily social post
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview = only make the video, post = schedule in Buffer"
+        type: choice
+        options: [preview, post]
+        default: preview
+  schedule:
+    - cron: "30 3 * * *"   # 9:00 AM India time; posts go out at 7 PM
+
+permissions:
+  contents: write
+
+concurrency: daily-social
+
+jobs:
+  post:
+    # the daily timer works only after the repository variable AUTO_POST is set to "on"
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_POST == 'on'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core python3-pil
+      - name: Make reel and schedule
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          MODE: ${{ github.event_name == 'schedule' && 'post' || inputs.mode }}
+        run: /usr/bin/python3 .github/scripts/social_post.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reel
+          path: social_out/*.mp4
+          if-no-files-found: ignore
