@@ -1,5 +1,7 @@
 """Awin daily reel: talking product reel with AI voice -> Buffer (Facebook, Instagram, YouTube)."""
 import datetime as dt, io, json, math, os, pathlib, random, struct, subprocess, sys, urllib.request, wave
+from email.utils import format_datetime
+from xml.sax.saxutils import escape
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 START = dt.date(2026, 12, 28)          # this day posts product #1 of the website order
@@ -222,6 +224,49 @@ MUTATION = """mutation($input: CreatePostInput!) { createPost(input: $input) {
   ... on PostActionSuccess { post { id dueAt } }
   ... on MutationError { message } } }"""
 
+def write_feed(items, date):
+    """RSS feed of the daily products; Pinterest reads it and creates Pins."""
+    entries = []
+    days = (date - START).days
+    for day in range(days, max(-1, days - 30), -1):
+        p = items[day % len(items)]
+        link = f"{SITE}/products/{p['slug']}"
+        img = p["img"] if p["img"].startswith("http") else SITE + "/" + p["img"].lstrip("/")
+        mime = "image/png" if ".png" in img.lower() else "image/webp" if ".webp" in img.lower() else "image/jpeg"
+        # dated the morning of the day before its video post, so it is never in the future
+        when = dt.datetime.combine(START + dt.timedelta(days=day - 1), dt.time(9), IST)
+        entries.append(f"""<item>
+<title>{escape(p['name'] + ' (' + p['pack'] + ')')}</title>
+<link>{escape(link)}</link>
+<guid isPermaLink="false">{escape(link)}#{day}</guid>
+<pubDate>{format_datetime(when)}</pubDate>
+<description>{escape(p['name'] + ', ' + p['pack'] + ', Rs ' + str(p['price']) + '. Awin Enterprises, Ujjain.')}</description>
+<enclosure url="{escape(img)}" type="{mime}" length="0"/>
+<media:content url="{escape(img)}" medium="image"/>
+</item>""")
+    (ROOT / "feed.xml").write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+<title>Awin Enterprises - Aaj ka product</title>
+<link>{SITE}/</link>
+<description>Awin Enterprises, Ujjain</description>
+{chr(10).join(entries)}
+</channel>
+</rss>
+""", encoding="utf-8")
+
+def publish_feed(items, date):
+    write_feed(items, date)
+    git("add", "feed.xml", cwd=ROOT)
+    if not git("status", "--porcelain", "feed.xml", cwd=ROOT):
+        return
+    git("-c", "user.name=awin-social-bot", "-c", "user.email=actions@users.noreply.github.com",
+        "commit", "-qm", f"Update product feed {date}", cwd=ROOT)
+    git("-c", "user.name=awin-social-bot", "-c", "user.email=actions@users.noreply.github.com",
+        "pull", "-q", "--rebase", "origin", "main", cwd=ROOT)
+    git("push", "-q", "origin", "HEAD:main", cwd=ROOT)
+    print("feed.xml updated")
+
 def install_voice():
     if os.environ.get("GITHUB_ACTIONS") and not os.path.exists("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"):
         subprocess.check_call(["sudo", "apt-get", "install", "-y", "-qq", "fonts-noto-core"])
@@ -249,6 +294,7 @@ def main():
     if mode != "post":
         print("Preview only. Nothing was sent to Buffer."); return
 
+    publish_feed(items, date)
     d = media_branch()
     log_file = d / "scheduled.json"
     log = json.loads(log_file.read_text()) if log_file.exists() else {}
